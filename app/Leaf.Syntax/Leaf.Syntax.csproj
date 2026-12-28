@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.83k (K1 A, spec _handoff/S6_83k_NOTE_CODE_LOOK_SPEC_zh_TW.md): which language a piece of code is and what to
+       colour, shared by the workbench, the notes centre and project notes. Moved here without changes from
+       LeafStem.UI/Syntax (namespace LeafStem.UI.Controls) and Leaf.Blocks/CodeLanguage.cs (namespace Leaf.Blocks);
+       the namespaces stay, so nothing that uses them changes. No user interface, no packages. -->
+  <PropertyGroup>
+    <!-- not "Leaf.…": the older projects give Leaf.* assemblies the leafcore alias (Directory.Build.targets) -->
+    <AssemblyName>DuplexScanPDF.Leaf.Syntax</AssemblyName>
+    <RootNamespace>Leaf.Syntax</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LeafStem.UI" />
+    <InternalsVisibleTo Include="LeafStem.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Leaf.Design" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Notes.UI" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.UI" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Notes.UI.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1765 @@
+{
+ "$defs": {
+  "uuid": {
+   "type": "string",
+   "format": "uuid"
+  },
+  "relPath": {
+   "type": "string",
+   "maxLength": 1024,
+   "description": "Inside a registered folder. No drive, no leading slash, no '..'."
+  },
+  "empty": {
+   "type": "object",
+   "additionalProperties": false
+  },
+  "item": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "id",
+    "name"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "note",
+      "artifact",
+      "source",
+      "file"
+     ]
+    },
+    "id": {
+     "$ref": "#/$defs/uuid"
+    },
+    "name": {
+     "type": "string"
+    },
+    "relativePath": {
+     "$ref": "#/$defs/relPath"
+    },
+    "folder": {
+     "type": "boolean"
+    },
+    "length": {
+     "type": "integer"
+    },
+    "modified": {
+     "type": "string"
+    }
+   }
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "skill": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "rootId",
+    "folder",
+    "name",
+    "description",
+    "size",
+    "sha256",
+    "readable",
+    "why",
+    "ignoredFields",
+    "files",
+    "trust"
+   ],
+   "properties": {
+    "rootId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "folder": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "description": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "size": {
+     "type": "integer",
+     "format": "int64"
+    },
+    "sha256": {
+     "oneOf": [
+      {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "readable": {
+     "type": "boolean"
+    },
+    "why": {
+     "oneOf": [
+      {
+       "enum": [
+        "missing",
+        "size",
+        "encoding",
+        "control",
+        "hidden",
+        "cannot_read"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "ignoredFields": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "string",
+      "maxLength": 64
+     }
+    },
+    "files": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "size"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "size": {
+        "oneOf": [
+         {
+          "type": "integer",
+          "format": "int64"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     }
+    },
+    "trust": {
+     "const": "untrusted"
+    }
+   }
+  }
+ },
+ "client": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "name",
+   "version",
+   "hostKind"
+  ],
+  "properties": {
+   "name": {
+    "enum": [
+     "leaf-webui",
+     "leaf-desktop"
+    ]
+   },
+   "version": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 32,
+    "pattern": "^[0-9A-Za-z.+-]+$"
+   },
+   "hostKind": {
+    "enum": [
+     "browser",
+     "webview",
+     "cef"
+    ]
+   }
+  }
+ },
+ "methods": {
+  "bridge.hello": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "protocol",
+    "client"
+   ],
+   "properties": {
+    "protocol": {
+     "type": "string",
+     "maxLength": 32
+    },
+    "client": {
+     "$ref": "#/client"
+    },
+    "pairingId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "proof": {
+     "type": "string",
+     "maxLength": 64
+    }
+   }
+  },
+  "bridge.pair": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "client"
+   ],
+   "properties": {
+    "code": {
+     "type": "string",
+     "pattern": "^[0-9]{6}$"
+    },
+    "client": {
+     "$ref": "#/client"
+    }
+   }
+  },
+  "studio.getContext": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "modelLocation": {
+     "enum": [
+      "local",
+      "cloud"
+     ]
+    }
+   }
+  },
+  "action.list": {
+   "$ref": "#/$defs/empty"
+  },
+  "action.cancel": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "invocationId"
+   ],
+   "properties": {
+    "invocationId": {
+     "$ref": "#/$defs/uuid"
+    }
+   }
+  },
+  "action.undo": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "invocationId"
+   ],
+   "properties": {
+    "invocationId": {
+     "$ref": "#/$defs/uuid"
+    }
+   }
+  },
+  "action.invoke": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "actionId",
+    "invocationId",
+    "input",
+    "origin"
+   ],
+   "properties": {
+    "actionId": {
+     "enum": [
+      "studio.context.get",
+      "project.list",
+      "project.content.list",
+      "search.query",
+      "note.read",
+      "content.read_text",
+      "view.open",
+      "note.create_draft",
+      "note.propose",
+      "artifact.save",
+      "extract.start",
+      "task.get",
+      "task.cancel",
+      "note.export",
+      "file.organize",
+      "skill.list",
+      "skill.read",
+      "translate.prepare",
+      "translate.status",
+      "image.remove_background",
+      "pdf.merge",
+      "knowledge.retrieve"
+     ]
+    },
+    "invocationId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "projectId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "input": {
+     "type": "object"
+    },
+    "dryRun": {
+     "type": "boolean"
+    },
+    "origin": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "conversationId",
+      "messageId",
+      "modelId",
+      "modelLocation",
+      "userInitiated"
+     ],
+     "properties": {
+      "conversationId": {
+       "type": "string",
+       "maxLength": 100
+      },
+      "messageId": {
+       "type": "string",
+       "maxLength": 100
+      },
+      "modelId": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      },
+      "modelLocation": {
+       "enum": [
+        "local",
+        "cloud"
+       ]
+      },
+      "userInitiated": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  },
+  "upload.begin": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "projectId",
+    "mediaType",
+    "size",
+    "sha256"
+   ],
+   "properties": {
+    "projectId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "mediaType": {
+     "enum": [
+      "image/png",
+      "image/jpeg",
+      "application/pdf"
+     ]
+    },
+    "size": {
+     "type": "integer",
+     "format": "int64"
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "upload.chunk": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "uploadId",
+    "offset",
+    "data"
+   ],
+   "properties": {
+    "uploadId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "offset": {
+     "type": "integer",
+     "format": "int64"
+    },
+    "data": {
+     "type": "string",
+     "minLength": 4,
+     "maxLength": 1398104,
+     "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+   }
+  },
+  "upload.commit": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "uploadId"
+   ],
+   "properties": {
+    "uploadId": {
+     "$ref": "#/$defs/uuid"
+    }
+   }
+  }
+ },
+ "actions": {
+  "studio.context.get": {
+   "risk": "R0",
+   "input": {
+    "$ref": "#/$defs/empty"
+   },
+   "output": {
+    "type": "object",
+    "description": "StudioContext (TypeScript, 2.5)"
+   }
+  },
+  "project.list": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "includeArchived": {
+      "type": "boolean",
+      "default": false
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "projects"
+    ],
+    "properties": {
+     "projects": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "id",
+        "name",
+        "workspaceId",
+        "parentId",
+        "access",
+        "archived"
+       ],
+       "properties": {
+        "id": {
+         "$ref": "#/$defs/uuid"
+        },
+        "name": {
+         "type": "string"
+        },
+        "workspaceId": {
+         "$ref": "#/$defs/uuid"
+        },
+        "parentId": {
+         "oneOf": [
+          {
+           "$ref": "#/$defs/uuid"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "access": {
+         "enum": [
+          "read",
+          "edit"
+         ]
+        },
+        "archived": {
+         "type": "boolean"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "project.content.list": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "kinds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+       "enum": [
+        "note",
+        "artifact",
+        "source",
+        "file"
+       ]
+      }
+     },
+     "rootId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "folder": {
+      "$ref": "#/$defs/relPath"
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 30
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "items",
+     "total"
+    ],
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/item"
+      }
+     },
+     "total": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  "search.query": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "hits",
+     "total"
+    ],
+    "properties": {
+     "total": {
+      "type": "integer"
+     },
+     "hits": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "item",
+        "snippet",
+        "stale"
+       ],
+       "properties": {
+        "item": {
+         "$ref": "#/$defs/item"
+        },
+        "blockId": {
+         "$ref": "#/$defs/uuid"
+        },
+        "snippet": {
+         "type": "string"
+        },
+        "stale": {
+         "type": "boolean"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "note.read": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "noteId"
+    ],
+    "properties": {
+     "noteId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "format": {
+      "enum": [
+       "markdown",
+       "blocks"
+      ],
+      "default": "markdown"
+     },
+     "revision": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "maxChars": {
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 200000,
+      "default": 8000
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "noteId",
+     "title",
+     "revision",
+     "content",
+     "truncated"
+    ],
+    "properties": {
+     "noteId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "title": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "content": {
+      "type": "string"
+     },
+     "truncated": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "content.read_text": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "item"
+    ],
+    "properties": {
+     "item": {
+      "$ref": "#/$defs/item"
+     },
+     "offsetChars": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+     },
+     "maxChars": {
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 200000,
+      "default": 8000
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "text",
+     "nextOffset"
+    ],
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "nextOffset": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   }
+  },
+  "view.open": {
+   "risk": "R1",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "page"
+    ],
+    "properties": {
+     "page": {
+      "enum": [
+       "home",
+       "workspace",
+       "collection",
+       "repair",
+       "edit",
+       "translate",
+       "report",
+       "restore",
+       "settings",
+       "notes",
+       "projects",
+       "explorer",
+       "history",
+       "help"
+      ]
+     },
+     "projectId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "item": {
+      "$ref": "#/$defs/item"
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "page",
+     "snapshotId"
+    ],
+    "properties": {
+     "page": {
+      "type": "string"
+     },
+     "snapshotId": {
+      "$ref": "#/$defs/uuid"
+     }
+    }
+   }
+  },
+  "note.create_draft": {
+   "risk": "R2",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "markdown"
+    ],
+    "properties": {
+     "title": {
+      "$ref": "#/$defs/title"
+     },
+     "markdown": {
+      "type": "string",
+      "format": "markdown",
+      "maxLength": 500000
+     },
+     "sources": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+       "$ref": "#/$defs/item"
+      }
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "noteId",
+     "revision"
+    ],
+    "properties": {
+     "noteId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "revision": {
+      "const": 1
+     }
+    }
+   }
+  },
+  "note.propose": {
+   "risk": "R2",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "noteId",
+     "baseRevision",
+     "edits"
+    ],
+    "properties": {
+     "noteId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "baseRevision": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "edits": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "op",
+          "blockId",
+          "markdown"
+         ],
+         "properties": {
+          "op": {
+           "const": "replace"
+          },
+          "blockId": {
+           "$ref": "#/$defs/uuid"
+          },
+          "markdown": {
+           "type": "string",
+           "format": "markdown",
+           "maxLength": 100000
+          }
+         }
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "op",
+          "afterBlockId",
+          "markdown"
+         ],
+         "properties": {
+          "op": {
+           "const": "insert"
+          },
+          "afterBlockId": {
+           "oneOf": [
+            {
+             "$ref": "#/$defs/uuid"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "markdown": {
+           "type": "string",
+           "format": "markdown",
+           "maxLength": 100000
+          }
+         }
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "op",
+          "blockId"
+         ],
+         "properties": {
+          "op": {
+           "const": "remove"
+          },
+          "blockId": {
+           "$ref": "#/$defs/uuid"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "proposalId",
+     "state"
+    ],
+    "properties": {
+     "proposalId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "state": {
+      "const": "open"
+     }
+    }
+   }
+  },
+  "artifact.save": {
+   "risk": "R2",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "fileName",
+     "mediaType"
+    ],
+    "properties": {
+     "fileName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\\\/:*?\"<>|]+$"
+     },
+     "mediaType": {
+      "enum": [
+       "text/html",
+       "text/markdown",
+       "text/plain",
+       "text/csv",
+       "application/json",
+       "image/svg+xml",
+       "image/png",
+       "image/jpeg",
+       "application/pdf"
+      ]
+     },
+     "text": {
+      "type": "string",
+      "format": "markdown",
+      "minLength": 1,
+      "maxLength": 1000000
+     },
+     "uploadId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "sources": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+       "$ref": "#/$defs/item"
+      }
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "artifactId",
+     "state"
+    ],
+    "properties": {
+     "artifactId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "state": {
+      "const": "review_required"
+     }
+    }
+   }
+  },
+  "extract.start": {
+   "risk": "R2",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "sourceId"
+    ],
+    "properties": {
+     "sourceId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "mode": {
+      "enum": [
+       "auto",
+       "text_layer",
+       "ocr"
+      ]
+     },
+     "firstPage": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "lastPage": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "languages": {
+      "type": "string",
+      "maxLength": 20,
+      "pattern": "^[a-z_]+(\\+[a-z_]+)*$"
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runId"
+    ],
+    "properties": {
+     "runId": {
+      "$ref": "#/$defs/uuid"
+     }
+    }
+   }
+  },
+  "task.get": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "kind"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/$defs/uuid"
+     },
+     "kind": {
+      "enum": [
+       "task",
+       "run"
+      ]
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "state"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/$defs/uuid"
+     },
+     "state": {
+      "type": "string"
+     },
+     "done": {
+      "type": "integer"
+     },
+     "total": {
+      "type": "integer"
+     },
+     "artifactIds": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/uuid"
+      }
+     },
+     "errorCode": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "task.cancel": {
+   "risk": "R2",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "kind"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/$defs/uuid"
+     },
+     "kind": {
+      "enum": [
+       "task",
+       "run"
+      ]
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "state"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/$defs/uuid"
+     },
+     "state": {
+      "type": "string"
+     },
+     "done": {
+      "type": "integer"
+     },
+     "total": {
+      "type": "integer"
+     },
+     "artifactIds": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/uuid"
+      }
+     },
+     "errorCode": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "note.export": {
+   "risk": "R3",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "noteId",
+     "format",
+     "rootId"
+    ],
+    "properties": {
+     "noteId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "format": {
+      "enum": [
+       "markdown",
+       "html",
+       "plain",
+       "docx",
+       "xlsx"
+      ]
+     },
+     "rootId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "subfolder": {
+      "$ref": "#/$defs/relPath"
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "runId"
+    ],
+    "properties": {
+     "runId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "relativePath": {
+      "$ref": "#/$defs/relPath"
+     },
+     "sha256": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "file.organize": {
+   "risk": "R3",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "operations"
+    ],
+    "properties": {
+     "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "op",
+        "rootId",
+        "path"
+       ],
+       "properties": {
+        "op": {
+         "enum": [
+          "create_folder",
+          "rename",
+          "move",
+          "copy"
+         ]
+        },
+        "rootId": {
+         "$ref": "#/$defs/uuid"
+        },
+        "path": {
+         "$ref": "#/$defs/relPath"
+        },
+        "newName": {
+         "type": "string",
+         "maxLength": 255
+        },
+        "targetRootId": {
+         "$ref": "#/$defs/uuid"
+        },
+        "targetFolder": {
+         "$ref": "#/$defs/relPath"
+        },
+        "expectedLength": {
+         "type": "integer",
+         "format": "int64"
+        },
+        "expectedModified": {
+         "type": "string",
+         "maxLength": 40
+        }
+       }
+      }
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "done",
+     "skipped",
+     "failed",
+     "items"
+    ],
+    "properties": {
+     "done": {
+      "type": "integer"
+     },
+     "skipped": {
+      "type": "integer"
+     },
+     "failed": {
+      "type": "integer"
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "path",
+        "outcome"
+       ],
+       "properties": {
+        "path": {
+         "type": "string"
+        },
+        "outcome": {
+         "enum": [
+          "done",
+          "skipped",
+          "failed"
+         ]
+        },
+        "newPath": {
+         "type": "string"
+        },
+        "errorCode": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "skill.list": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "skills",
+     "more"
+    ],
+    "properties": {
+     "skills": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+       "$ref": "#/$defs/skill"
+      }
+     },
+     "more": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "skill.read": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "rootId",
+     "skill"
+    ],
+    "properties": {
+     "rootId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "skill": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "offsetChars": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+     },
+     "maxChars": {
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 200000,
+      "default": 8000
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "skill",
+     "text",
+     "nextOffset"
+    ],
+    "properties": {
+     "skill": {
+      "$ref": "#/$defs/skill"
+     },
+     "text": {
+      "type": "string",
+      "format": "markdown"
+     },
+     "nextOffset": {
+      "oneOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "translate.prepare": {
+   "risk": "R1",
+   "description": "S6.41: shows 4 (translate) with a PDF or picture source of the project loaded. Never starts translating; the person presses 翻譯. BRIDGE_BUSY when 4 holds unsaved work or works.",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "sourceId"
+    ],
+    "properties": {
+     "sourceId": {
+      "$ref": "#/$defs/uuid"
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pages",
+     "targetLang",
+     "engine"
+    ],
+    "properties": {
+     "pages": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     },
+     "targetLang": {
+      "type": "string",
+      "maxLength": 16
+     },
+     "engine": {
+      "enum": [
+       "manual",
+       "local"
+      ]
+     }
+    }
+   }
+  },
+  "translate.status": {
+   "risk": "R0",
+   "description": "S6.41: 4's progress, only while it holds what translate.prepare loaded for this project. Numbers only.",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "output": {
+    "oneOf": [
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "open"
+      ],
+      "properties": {
+       "open": {
+        "const": false
+       }
+      }
+     },
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "open",
+       "pages",
+       "done",
+       "total",
+       "translating",
+       "targetLang",
+       "engine"
+      ],
+      "properties": {
+       "open": {
+        "const": true
+       },
+       "pages": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+       },
+       "done": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "total": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "translating": {
+        "type": "boolean"
+       },
+       "targetLang": {
+        "type": "string",
+        "maxLength": 16
+       },
+       "engine": {
+        "enum": [
+         "manual",
+         "local"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  "image.remove_background": {
+   "risk": "R2",
+   "description": "S6.45 (U6 A): removes the background of a picture source of the project with Leaf Studio's local background model (6) and saves the result as a new PNG artifact for the person to review. The source is not changed.",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "sourceId"
+    ],
+    "properties": {
+     "sourceId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "fileName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\\\/:*?\"<>|]+$"
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "artifactId",
+     "state"
+    ],
+    "properties": {
+     "artifactId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "state": {
+      "const": "review_required"
+     }
+    }
+   }
+  },
+  "pdf.merge": {
+   "risk": "R2",
+   "description": "S6.45 (U6 A): puts PDF and picture sources of the project together into one new PDF artifact, in the order given, with collection (2)'s export. The sources are not changed.",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "sourceIds"
+    ],
+    "properties": {
+     "sourceIds": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+       "$ref": "#/$defs/uuid"
+      }
+     },
+     "fileName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\\\/:*?\"<>|]+$"
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "artifactId",
+     "state"
+    ],
+    "properties": {
+     "artifactId": {
+      "$ref": "#/$defs/uuid"
+     },
+     "state": {
+      "const": "review_required"
+     }
+    }
+   }
+  },
+  "knowledge.retrieve": {
+   "risk": "R0",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ],
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 4
+     },
+     "kinds": {
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+       "enum": [
+        "note",
+        "artifact",
+        "source"
+       ]
+      }
+     }
+    }
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "passages",
+     "looked"
+    ],
+    "properties": {
+     "looked": {
+      "type": "integer"
+     },
+     "passages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "n",
+        "item",
+        "page",
+        "text",
+        "score",
+        "pinned"
+       ],
+       "properties": {
+        "n": {
+         "type": "integer"
+        },
+        "item": {
+         "$ref": "#/$defs/item"
+        },
+        "blockId": {
+         "$ref": "#/$defs/uuid"
+        },
+        "page": {
+         "type": "integer"
+        },
+        "text": {
+         "type": "string",
+         "format": "markdown"
+        },
+        "score": {
+         "type": "number"
+        },
+        "pinned": {
+         "type": "boolean"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "events": {
+  "event.workdir.offered": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "offerId",
+    "projectId",
+    "rootId",
+    "relativePath",
+    "path",
+    "access",
+    "offeredAt"
+   ],
+   "description": "S6.40: sent only after the person pressed 在終端機開啟 and agreed. The only place a full path leaves. 'access' is information only: a terminal is not held to it.",
+   "properties": {
+    "offerId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "projectId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "rootId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "relativePath": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "path": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 2000
+    },
+    "access": {
+     "enum": [
+      "read",
+      "read_write"
+     ]
+    },
+    "offeredAt": {
+     "type": "string",
+     "maxLength": 32
+    }
+   }
+  }
+ }
+}

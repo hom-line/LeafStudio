@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- S6.60 (F5 A): Leaf Stem's tests for LeafStem.*, and ST1-ST10. A console program like the other test projects; no packages. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>LeafStem.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LeafStem.Core\LeafStem.Core.csproj" />
+    <ProjectReference Include="..\LeafStem.Engine\LeafStem.Engine.csproj" />
+    <ProjectReference Include="..\LeafStem.Workspace\LeafStem.Workspace.csproj" />
+    <ProjectReference Include="..\LeafStem.UI\LeafStem.UI.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.61 (spec _handoff/S6_61_WORKBENCH_SPEC_zh_TW.md, G1-G8 A): the workbench page. Its look is Leaf.Design; what it needs
+       from the main program comes in WorkbenchServices, so it does not know Dsp.UI. -->
+  <PropertyGroup>
+    <AssemblyName>LeafStem.UI</AssemblyName>
+    <RootNamespace>LeafStem.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <!-- G1 A (the user agreed to the download, 2026-12-20): the Avalonia team's text editor, MIT. It needs only Avalonia. -->
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LeafStem.Core\LeafStem.Core.csproj" />
+    <ProjectReference Include="..\LeafStem.Engine\LeafStem.Engine.csproj" />
+    <ProjectReference Include="..\LeafStem.Workspace\LeafStem.Workspace.csproj" />
+    <ProjectReference Include="..\Leaf.Design\Leaf.Design.csproj" />
+    <ProjectReference Include="..\Leaf.Syntax\Leaf.Syntax.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LeafStem.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+  </ItemGroup>
+</Project>

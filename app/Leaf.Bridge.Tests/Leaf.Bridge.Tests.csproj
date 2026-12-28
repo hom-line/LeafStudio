@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.34 BR1-BR12 (spec _handoff/S6_34_CHAT_BRIDGE_READONLY_SPEC_zh_TW.md, H7): the bridge to Leaf Chat on real named
+       pipes with names of their own, a fake window and a fake clock. A small console runner like Leaf.Worker.Tests. Every
+       database and folder is in a new temporary folder; no user data, no network. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Leaf.Bridge.Tests</AssemblyName>
+    <RootNamespace>Leaf.Bridge.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Bridge\Leaf.Bridge.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,94 @@
+{
+  "0.25": [
+    {
+      "text": "Table row one",
+      "box": [
+        [
+          46,
+          54
+        ],
+        [
+          308,
+          54
+        ],
+        [
+          308,
+          84
+        ],
+        [
+          46,
+          84
+        ]
+      ],
+      "confidence_bits": "3feeef4877bdfca6"
+    },
+    {
+      "text": "Table row two",
+      "box": [
+        [
+          46,
+          171
+        ],
+        [
+          304,
+          171
+        ],
+        [
+          304,
+          201
+        ],
+        [
+          46,
+          201
+        ]
+      ],
+      "confidence_bits": "3feee4b4df780c9d"
+    }
+  ],
+  "0.45": [
+    {
+      "text": "Table row one",
+      "box": [
+        [
+          46,
+          54
+        ],
+        [
+          308,
+          54
+        ],
+        [
+          308,
+          84
+        ],
+        [
+          46,
+          84
+        ]
+      ],
+      "confidence_bits": "3feeef4877bdfca6"
+    },
+    {
+      "text": "Table row two",
+      "box": [
+        [
+          46,
+          171
+        ],
+        [
+          304,
+          171
+        ],
+        [
+          304,
+          201
+        ],
+        [
+          46,
+          201
+        ]
+      ],
+      "confidence_bits": "3feee4b4df780c9d"
+    }
+  ]
+}

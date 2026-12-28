@@ -1,0 +1,7 @@
+<Project>
+  <!-- No network (CLAUDE.md rule 8): Avalonia's package Avalonia.BuildServices sends anonymous build statistics
+       from its "AvaloniaStats" target during every build. This later definition replaces that target with an
+       empty one, so the statistics task never runs. Builds also set AVALONIA_TELEMETRY_OPTOUT=1 (the vendor's
+       documented opt-out) as a second guard. The test "no-avalonia-telemetry" checks this file. -->
+  <Target Name="AvaloniaStats" />
+</Project>

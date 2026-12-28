@@ -1,0 +1,5 @@
+# Optional improvements; not needed for core functionality.
+# Better plain-background text/area inpainting: OpenCV Telea
+opencv-python
+# Lightweight Latin-language guesses after OCR; NEVER a guaranteed language ID
+langdetect

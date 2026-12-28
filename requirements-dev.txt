@@ -1,0 +1,5 @@
+# A4 (D46): tests, parity checks and measuring tools only - never part of the program or the package.
+# PyMuPDF is AGPL; tests/legacy_pymupdf keeps the readers / writers used before A4 as an independent reference.
+# Pinned to the version already installed on the test PC (no newer download).
+-r requirements.txt
+PyMuPDF==2.0

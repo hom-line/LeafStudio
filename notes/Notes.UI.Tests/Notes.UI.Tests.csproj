@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- N1 headless UI tests: the real MainView / NoteDetailView in Avalonia's headless platform, drawn with Skia
+       for screenshots. No test framework package: a small console runner, as Notes.Core.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DuplexScanPDF.Notes.UI.Tests</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Notes.UI.Tests</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Notes.UI\Notes.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Reference\*.cs">
+      <NoWarn>$(NoWarn);CA1305;CA1307;CA1309;CA1310;CA1862;CA2249</NoWarn>
+    </Compile>
+  </ItemGroup>
+</Project>

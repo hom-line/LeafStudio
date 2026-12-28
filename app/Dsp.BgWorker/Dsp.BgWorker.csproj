@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S5.1d (D1 A, user 2026-11-27): background removal in its own process. Leaf starts it in a Job Object
+       (1 process, 8 GiB, kill on close); it removes one background and exits. ONNX Runtime 1.31.0 CPU, the
+       same version as the Python service's onnxruntime (D2 A; MIT). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DuplexScanPDF.BgWorker</AssemblyName>
+    <RootNamespace>DuplexScanPDF.BgWorker</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.31.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.Imaging\Dsp.Imaging.csproj" />
+  </ItemGroup>
+</Project>

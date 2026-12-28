@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.1 (S4_1_COLLECTION_SPEC 3): mode 1 "collection to PDF" without any user interface: the source list,
+       the page order, image facts and the page plan the engine's pdf-build writes. The answers must equal the
+       Tk version's (dsp_core/pages.py, dsp_core/export_plan.py in C:\DSPDF\DuplexScanPDF); app/Collection.Tests
+       checks that against the frozen answers in tests/reference/s41 (S5.4 V4). SkiaSharp is the version Dsp.UI already uses (no new download). App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>DuplexScanPDF.Collection</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Collection</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.Core\Dsp.Core.csproj" />
+    <ProjectReference Include="..\Dsp.Imaging\Dsp.Imaging.csproj" />
+    <ProjectReference Include="..\..\notes\Notes.Core\Notes.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Collection.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.UI" />
+  </ItemGroup>
+</Project>

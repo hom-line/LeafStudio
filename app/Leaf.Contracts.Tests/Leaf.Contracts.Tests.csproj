@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.1 K1-K9 (spec _handoff/S6_1_CONTRACTS_SPEC_zh_TW.md 4.3): the shared contracts' own tests.
+       No test framework package (X3 A): a small console runner, as Collection.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Leaf.Contracts.Tests</AssemblyName>
+    <RootNamespace>Leaf.Contracts.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+</Project>

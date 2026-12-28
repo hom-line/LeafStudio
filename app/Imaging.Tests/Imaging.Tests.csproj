@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.8a tests I1-I10 (S4_8A_RESTORE_SPEC 7.1) on synthetic photos with known answers. No test framework
+       package: a small console runner, as Shell.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DuplexScanPDF.Imaging.Tests</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Imaging.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.Imaging\Dsp.Imaging.csproj" />
+    <!-- I9/I10: image files and export (Dsp.UI/Restore) and the engine Build. -->
+    <ProjectReference Include="..\Dsp.UI\Dsp.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="RealPhotos\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

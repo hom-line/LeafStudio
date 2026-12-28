@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Leaf.Tools.Engine.Tests</AssemblyName>
+    <RootNamespace>Leaf.Tools.Engine.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Tools.Engine\Leaf.Tools.Engine.csproj" />
+    <ProjectReference Include="..\Leaf.Tools\Leaf.Tools.csproj" />
+    <ProjectReference Include="..\Leaf.Search\Leaf.Search.csproj" />
+    <ProjectReference Include="..\Leaf.Blocks\Leaf.Blocks.csproj" />
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+</Project>

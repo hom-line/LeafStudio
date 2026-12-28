@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DuplexScanPDF.Notes.UI.ViewModels"
+             xmlns:c="using:DuplexScanPDF.Notes.UI.Controls"
+             x:Class="DuplexScanPDF.Notes.UI.Views.GraphView"
+             x:DataType="vm:GraphViewModel"
+             x:Name="GraphRoot"
+             Background="{DynamicResource NcPage}">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <StackPanel Margin="14,4,14,0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+      <TextBlock Text="{Binding T[graph.title]}" FontSize="{DynamicResource LeafFont20}" FontWeight="SemiBold" />
+      <TextBlock x:Name="GraphCount" Classes="muted" Text="{Binding CountText}" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="1" Margin="14,0,14,2" Spacing="2">
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasStatus}">
+        <ProgressBar IsIndeterminate="True" Width="60" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+        <TextBlock x:Name="GraphStatus" Classes="muted" Text="{Binding StatusText}" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock x:Name="GraphEditMessage" Classes="muted" Text="{Binding EditMessage}" IsVisible="{Binding EditMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" />
+      <TextBlock x:Name="GraphLimit" Classes="muted" Foreground="{DynamicResource NcWarn}" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- picture + selected note -->
+    <Grid Grid.Row="2">
+      <Border Margin="8,0,8,8" CornerRadius="8" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" ClipToBounds="True">
+        <c:GraphSurface x:Name="Surface" Scene="{Binding Scene}" SelectedId="{Binding SelectedId}" Palette="{Binding Palette}"
+                        AutomationProperties.Name="{Binding T[graph.surface.name]}" />
+      </Border>
+      <TextBlock Classes="muted" Text="{Binding T[graph.surface.help]}" Margin="20,0,0,14"
+                 HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False" />
+      <!-- S6.83j: the legend (J1-J5), the card under the pointer (J6), the rename / link boxes (J8) -->
+      <Border x:Name="LegendHost" Background="{DynamicResource NcCard}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1"
+              CornerRadius="12" Padding="8" Margin="20,12,0,0" MaxWidth="250" MaxHeight="380"
+              HorizontalAlignment="Left" VerticalAlignment="Top" />
+      <Canvas x:Name="GraphOverlay" Margin="8,0,8,8" ClipToBounds="True" />
+      <Border x:Name="SelectedPanel" IsVisible="{Binding HasSelection}" Background="{DynamicResource NcCard}" BorderBrush="{DynamicResource NcBorder}"
+              BorderThickness="1" CornerRadius="16" Padding="12" Margin="16" Width="280" MaxHeight="420"
+              HorizontalAlignment="Right" VerticalAlignment="Top">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+          <TextBlock x:Name="SelectedTitle" Text="{Binding SelectedTitle}" FontSize="{DynamicResource LeafFont16}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="1" Classes="muted" Text="{Binding SelectedInfo}" Margin="0,2,0,8" />
+          <WrapPanel Grid.Row="2">
+            <Button Classes="primary" Content="{Binding T[graph.open]}" Command="{Binding OpenSelectedCommand}" Margin="0,0,6,6" />
+            <Button Content="{Binding T[graph.near]}" Command="{Binding ShowLocalCommand}" CommandParameter="1" Margin="0,0,6,6" />
+          </WrapPanel>
+          <TextBlock Grid.Row="3" Classes="section" Margin="0,6,0,2" Text="{Binding BacklinksHeading}" />
+          <ScrollViewer Grid.Row="4">
+            <ItemsControl ItemsSource="{Binding SelectedBacklinks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:LinkItem">
+                  <StackPanel Margin="0,2,0,6">
+                    <TextBlock Text="{Binding Display}" FontWeight="SemiBold" Foreground="{DynamicResource NcAccent}" />
+                    <TextBlock Classes="muted" Text="{Binding Context}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+    <Panel x:Name="GraphRailHost" Grid.Row="3" Margin="14,2,14,8" />
+  </Grid>
+</UserControl>

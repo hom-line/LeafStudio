@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.60 (spec _handoff/S6_60_STEM_FOUNDATION_SPEC_zh_TW.md, F1-F7 A): Leaf Stem v5.4.0's base layer: the action
+       registry, the models, the source guard and the redactor. No user interface, no package, no network. -->
+  <PropertyGroup>
+    <AssemblyName>LeafStem.Core</AssemblyName>
+    <RootNamespace>LeafStem.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

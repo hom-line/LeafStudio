@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>DuplexScanPDF.Notes.Core</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Notes</RootNamespace>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Verbatim test_notes copies keep their own namespace and style; do not let analyzers fail them. -->
+    <Compile Update="Vendor\TestNotes\*.cs">
+      <NoWarn>$(NoWarn);CA1305;CA1307;CA1309;CA1310;CA1862;CA2249</NoWarn>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Notes.Core.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Notes.UI.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.13 (spec _handoff/S6_13_LOCAL_WORKER_ENGINE_SPEC_zh_TW.md B6 A; Codex, reviewed by Claude): the engine tool of
+       the tool bus. Wraps Notes.Core's DspEngineWorker (the closed engine as a child process in a Job Object), read
+       only: inspect, text and render. Checks engine.lock.json on every run. PNGs are encoded with the SkiaSharp that
+       Dsp.Imaging already brings. No network, no shell, no package of its own. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Tools.Engine</AssemblyName>
+    <RootNamespace>Leaf.Tools.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Tools\Leaf.Tools.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+    <ProjectReference Include="..\Dsp.Imaging\Dsp.Imaging.csproj" />
+    <ProjectReference Include="..\..\notes\Notes.Core\Notes.Core.csproj" />
+  </ItemGroup>
+</Project>

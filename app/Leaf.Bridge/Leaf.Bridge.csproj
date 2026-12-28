@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.34 (spec _handoff/S6_34_CHAT_BRIDGE_READONLY_SPEC_zh_TW.md, H1-H7 A; ADR-0043): the bridge to Leaf Chat. A named
+       pipe of this computer and this Windows user only, pairing, the contract leaf.bridge/1 with the seven actions of its
+       first stage (nothing that changes a project), and the record of what was done. It acts as the agent "leaf-chat" with
+       its own database connection, never as the person; the settings page's commands are the person's. No user interface,
+       no network, no process of its own, no package.
+       S6.35 (ADR-0044): drafts and proposals. S6.36 (ADR-0045): artifacts, extractions, tasks; the person decides each.
+       S6.37 (ADR-0046): asks to export and organize; nothing is done before the person agrees.
+       S6.38 (ADR-0047): pictures and PDFs in pieces; Leaf.Workspace keeps the pieces, the person decides. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Bridge</AssemblyName>
+    <RootNamespace>Leaf.Bridge</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Workspace\Leaf.Workspace.csproj" />
+    <ProjectReference Include="..\Leaf.Search\Leaf.Search.csproj" />
+    <ProjectReference Include="..\Leaf.Blocks\Leaf.Blocks.csproj" />
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="actions.json" LogicalName="actions.json" />
+    <InternalsVisibleTo Include="Leaf.Bridge.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+    <InternalsVisibleTo Include="Leaf.AiLink" />          <!-- S6.82: the same pipe security -->
+  </ItemGroup>
+</Project>

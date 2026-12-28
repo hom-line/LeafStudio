@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.8 (spec _handoff/S6_8_HANDOFF_AGENT_SPEC_zh_TW.md, H1-H9 A): the handoff and agent part of the V5.5 plan's
+       F8. Plans in the fixed leaf.plan/1 format, workflow runs whose nodes are S6.7 tool tasks, roles that only narrow
+       what an agent or worker may use, deterministic QA reports as evidence, and handoff packets (S6.1 leaf.handoff/1)
+       checked again when taken over. No user interface, no model, no network, no process of its own (H1 A). App
+       layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Agents</AssemblyName>
+    <RootNamespace>Leaf.Agents</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Tools\Leaf.Tools.csproj" />
+    <ProjectReference Include="..\Leaf.Search\Leaf.Search.csproj" />
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Leaf.Agents.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,28 @@
+{
+ "note": "Chinese literals in interface modules that are NOT interface text (regular expressions, punctuation sets, glyph look-alike data, the placeholder layout text, contents of exported Markdown files, language names). Everything else must have English in i18n_en.py.",
+ "not_interface_text": [
+  "# %s — 翻譯工作稿",
+  "## 第 %d 頁",
+  "## 第 %d 頁%s",
+  "### 原文",
+  "### 譯文",
+  "+十",
+  "-_−一~—",
+  "<!-- page_id: %s · 來源：%s -->",
+  "=二",
+  "> DuplexScanPDF 全文翻譯。原 PDF 未修改。目標語言：%s。已翻譯 %d／%d 段。",
+  "> DuplexScanPDF 全文翻譯（預覽版）。原 PDF 未修改。目標語言：%s。已翻譯 %d／%d 頁。",
+  "> 產生時間：%s",
+  "[　-ヿ㐀-鿿가-힯豈-﫿＀-￯]",
+  "[　-ヿ㐀-鿿가-힯豈-﫿＀-￯]|\\S+|\\s+",
+  "[぀-ヿ㐀-鿿가-힯豈-﫿]",
+  "^(fig\\.?|figure|table|圖|表)\\s*\\d",
+  "^(references|bibliography|參考文獻)\\b",
+  "−-_一",
+  "【第 %d 頁】\n%s",
+  "口□",
+  "版面測試文字",
+  "繁體中文",
+  "我的雲端硬碟"
+ ]
+}

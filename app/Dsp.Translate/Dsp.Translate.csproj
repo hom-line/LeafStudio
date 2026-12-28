@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.11 (S4_11_TRANSLATE_SPEC 3, D155 A): mode 4 "full-text translation" without any user interface: paragraphs,
+       checks, glossary, the local-only model client, the work file (the Tk version's dsp.translation-work/1, D156 A),
+       the text_copy gate, and (part B) the layout and the translated PDF. The answers must equal the Tk version's
+       (translate_core.py, translate_pdf.py in C:\DSPDF\DuplexScanPDF); Shell.Tests T98-T101 check that against
+       the frozen answers in tests/reference/s411 (S5.4 V4).
+       No new package. App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>DuplexScanPDF.Translate</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Translate</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.Core\Dsp.Core.csproj" />
+    <!-- part B: Helvetica widths (TextOps), RgbaImage, SkiaSharp 3.119.4 for line pictures and JPEG/PNG (already used) -->
+    <ProjectReference Include="..\Dsp.Collection\Dsp.Collection.csproj" />
+    <ProjectReference Include="..\Dsp.Imaging\Dsp.Imaging.csproj" />
+    <ProjectReference Include="..\..\notes\Notes.Core\Notes.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.UI" />
+  </ItemGroup>
+</Project>

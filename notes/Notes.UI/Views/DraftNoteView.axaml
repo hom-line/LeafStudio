@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DuplexScanPDF.Notes.UI.ViewModels"
+             xmlns:c="using:DuplexScanPDF.Notes.UI.Controls"
+             x:Class="DuplexScanPDF.Notes.UI.Views.DraftNoteView"
+             x:DataType="vm:DraftNoteViewModel"
+             x:Name="DraftRoot"
+             Background="{DynamicResource NcPage}">
+  <!-- S6.83l (K11, K12 A): a new note, written in before it is a file -->
+  <Grid RowDefinitions="Auto,*">
+    <Border x:Name="DraftHeader" Background="{DynamicResource NcPage}" Padding="14,8,14,4">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Panel x:Name="DraftBackHost" />
+        <TextBox Grid.Column="1" x:Name="DraftTitleBox" Text="{Binding Title}" FontSize="{DynamicResource LeafFont20}" FontWeight="SemiBold"
+                 MaxLength="100" Margin="8,0" VerticalAlignment="Center" BorderThickness="0" Background="Transparent" />
+        <Border x:Name="DraftTools" Grid.Column="2" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="20" Padding="4">
+          <StackPanel x:Name="DraftToolsHost" Orientation="Horizontal" Spacing="4" />
+        </Border>
+      </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="1" Padding="16,4,16,24">
+      <StackPanel Spacing="8" MaxWidth="760" HorizontalAlignment="Left">
+        <TextBlock x:Name="DraftFolder" Classes="muted" Text="{Binding FolderText}" FontSize="{DynamicResource LeafFont12}" TextWrapping="Wrap" Margin="10,0,0,0" />
+        <TextBlock x:Name="DraftProblem" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" TextWrapping="Wrap" Foreground="{DynamicResource NcWarn}" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsSaving}" Width="120" HorizontalAlignment="Left" />
+        <ItemsControl x:Name="DraftBody" DataContext="{Binding Body}" ItemsSource="{Binding Segments}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.DataTemplates>
+            <DataTemplate DataType="vm:CodeSegmentViewModel"><c:CodeSegmentHost /></DataTemplate>
+            <DataTemplate DataType="vm:EditPageViewModel">
+              <StackPanel Spacing="4">
+                <c:WikiLinkTextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="240"
+                                   FontSize="{DynamicResource LeafFont15}" PlaceholderText="{Binding T[draft.placeholder]}" />
+                <Border IsVisible="{Binding IsCompletionOpen}" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}"
+                        BorderThickness="1" CornerRadius="6" Padding="4" MaxHeight="280">
+                  <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Suggestions}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CompletionItem">
+                          <Button Classes="pdfrow" Classes.selected="{Binding IsSelected}" Background="Transparent" HorizontalAlignment="Stretch"
+                                  HorizontalContentAlignment="Left" Padding="6,4" Focusable="False"
+                                  Command="{Binding $parent[ItemsControl].((vm:EditPageViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}">
+                            <StackPanel>
+                              <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                              <TextBlock Classes="muted" Text="{Binding Hint}" IsVisible="{Binding HasHint}" />
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </Border>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.DataTemplates>
+        </ItemsControl>
+        <TextBlock Classes="muted" Text="{Binding T[draft.hint]}" FontSize="{DynamicResource LeafFont12}" TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

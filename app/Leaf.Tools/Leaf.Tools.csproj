@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.7 (spec _handoff/S6_7_TOOL_BUS_SPEC_zh_TW.md, P1-P9 A, D1, D2): the tool bus of the V5.5 plan's F7. Tool
+       manifests registered in code, the five-step permission check, one-time approvals by a person, running a task's
+       step under its lease with a time limit, checked inputs and outputs, the S6.6 cache, and an append-only record of
+       every call. Adapters for note export and artifact export; the DspEngine tool is only registered. No user
+       interface, no network, no shell, no process of its own (P1 A). App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Tools</AssemblyName>
+    <RootNamespace>Leaf.Tools</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Search\Leaf.Search.csproj" />
+    <ProjectReference Include="..\Leaf.Blocks\Leaf.Blocks.csproj" />
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Leaf.Tools.Tests" />
+    <!-- S6.8: the orchestrator writes actor types the way the bus does. -->
+    <InternalsVisibleTo Include="Leaf.Agents" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.82 (K4, K5 A; plan D1-D5 A): the AI programs' pipe (Claude, Cursor, VS Code, ... through Leaf Studio.exe -mcp-stdio).
+       Each program is paired on its own and reads only the folders the person gave it; read-only tools, masking, limits, a
+       record. Apart from Leaf.Bridge (the Leaf Chat bridge, which never touches files: BR12) because it reads the person's
+       files. The namespace stays Leaf.Bridge (the same pipe security and states). No user interface, no network. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.AiLink</AssemblyName>
+    <RootNamespace>Leaf.Bridge</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Bridge\Leaf.Bridge.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+  </ItemGroup>
+</Project>

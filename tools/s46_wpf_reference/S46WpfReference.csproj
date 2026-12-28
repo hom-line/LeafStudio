@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.6a T133: draws a .tnote page's ink with WPF's own InkCanvas, the way test_notes shows it, to a PNG.
+       The comparison side for Leaf's canvas. Test tool only; not part of the product build. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>S46WpfReference</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\notes\Notes.Core\Notes.Core.csproj" />
+  </ItemGroup>
+</Project>

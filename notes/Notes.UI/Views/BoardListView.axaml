@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DuplexScanPDF.Notes.UI.ViewModels"
+             x:Class="DuplexScanPDF.Notes.UI.Views.BoardListView"
+             x:DataType="vm:BoardListViewModel"
+             x:Name="BoardsRoot"
+             Background="{DynamicResource NcPage}">
+  <Grid RowDefinitions="Auto,*">
+    <StackPanel Grid.Row="0" Margin="14,10,14,6" Spacing="6">
+      <TextBlock Text="{Binding T[boards.title]}" FontSize="{DynamicResource LeafFont20}" FontWeight="SemiBold" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox x:Name="NewTitleBox" Text="{Binding NewTitle, Mode=TwoWay}" PlaceholderText="{Binding T[boards.name.placeholder]}" AutomationProperties.Name="{Binding T[boards.name.label]}" MaxLength="200" />
+        <Panel x:Name="NewBoardHost" Grid.Column="1" Margin="8,0,0,0" />
+      </Grid>
+      <TextBlock Classes="muted" Text="{Binding FolderText}" TextWrapping="Wrap" />
+      <TextBlock Classes="muted" Foreground="{DynamicResource NcWarn}" Text="{Binding StatusText}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid Grid.Row="1">
+      <ScrollViewer Margin="8,0,8,8">
+        <ItemsControl x:Name="BoardItems" ItemsSource="{Binding Boards}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:NoteCardViewModel">
+              <Button Classes="card" Height="NaN" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="6,4"
+                      Command="{Binding #BoardsRoot.((vm:BoardListViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}"
+                      AutomationProperties.Name="{Binding Title}">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Title}" FontSize="{DynamicResource LeafFont16}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="muted" Text="{Binding KindLabel}" />
+                  <TextBlock Classes="muted" Text="{Binding PreviewText}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="muted" Text="{Binding TimeText}" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <TextBlock Text="{Binding T[boards.empty]}" IsVisible="{Binding IsEmpty}" Classes="muted" FontSize="{DynamicResource LeafFont15}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="24" />
+    </Grid>
+  </Grid>
+</UserControl>

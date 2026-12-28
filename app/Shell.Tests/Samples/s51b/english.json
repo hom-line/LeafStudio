@@ -1,0 +1,94 @@
+{
+  "0.25": [
+    {
+      "text": "English OCR words 123",
+      "box": [
+        [
+          38,
+          37
+        ],
+        [
+          478,
+          37
+        ],
+        [
+          478,
+          75
+        ],
+        [
+          38,
+          75
+        ]
+      ],
+      "confidence_bits": "3feead797d231195"
+    },
+    {
+      "text": "Second line for testing",
+      "box": [
+        [
+          37,
+          119
+        ],
+        [
+          446,
+          119
+        ],
+        [
+          446,
+          157
+        ],
+        [
+          37,
+          157
+        ]
+      ],
+      "confidence_bits": "3feede05b974cdaa"
+    }
+  ],
+  "0.45": [
+    {
+      "text": "English OCR words 123",
+      "box": [
+        [
+          38,
+          37
+        ],
+        [
+          478,
+          37
+        ],
+        [
+          478,
+          75
+        ],
+        [
+          38,
+          75
+        ]
+      ],
+      "confidence_bits": "3feead797d231195"
+    },
+    {
+      "text": "Second line for testing",
+      "box": [
+        [
+          37,
+          119
+        ],
+        [
+          446,
+          119
+        ],
+        [
+          446,
+          157
+        ],
+        [
+          37,
+          157
+        ]
+      ],
+      "confidence_bits": "3feede05b974cdaa"
+    }
+  ]
+}

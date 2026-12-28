@@ -1,0 +1,5 @@
+<Project>
+  <!-- S4.0: the DuplexScanPDF shell (one window, D57). Same settings as the notes centre: one reviewed
+       Avalonia version, lock files, warnings as errors (notes\Directory.Build.props). -->
+  <Import Project="..\notes\Directory.Build.props" />
+</Project>

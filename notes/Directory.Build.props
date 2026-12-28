@@ -1,0 +1,17 @@
+<Project>
+  <!-- NC: notes centre of the merged DuplexScanPDF (app layer, open source; D15/D17, NC-D2).
+       Notes.Core has no NuGet package: only Microsoft.NETCore.App; PDF work goes through the DspEngine Worker.
+       Notes.UI / Notes.Desktop use Avalonia (D16, MIT), pinned to one reviewed version with lock files (N1). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Avalonia 12.1.4: published 2026-10-09 (12.1.5 / 12.1.6 were under two weeks old on 2026-11-10). -->
+    <AvaloniaVersion>12.1.4</AvaloniaVersion>
+  </PropertyGroup>
+</Project>

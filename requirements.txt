@@ -1,0 +1,9 @@
+# V0.7.3 core requirements; Tesseract is an external optional installation.
+# A4 (D46): PyMuPDF is not part of the program any more (AGPL); tests use it, see requirements-dev.txt.
+img2pdf
+Pillow
+rapidocr_onnxruntime
+onnxruntime
+numpy
+opencc-python-reimplemented
+pyinstaller

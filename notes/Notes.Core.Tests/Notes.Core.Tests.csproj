@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DuplexScanPDF.Notes.Core.Tests</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Notes.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Notes.Core\Notes.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- S4.6e: Notes.Core now carries the identical NotesCenterIndex.cs (same SHA-256) in Vendor\TestNotes. -->
+    <Compile Remove="Reference\NotesCenterIndex.cs" />
+    <Compile Update="Reference\*.cs">
+      <NoWarn>$(NoWarn);CA1305;CA1307;CA1309;CA1310;CA1862;CA2249</NoWarn>
+    </Compile>
+  </ItemGroup>
+</Project>

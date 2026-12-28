@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DuplexScanPDF.Notes.UI.ViewModels"
+             xmlns:c="using:DuplexScanPDF.Notes.UI.Controls"
+             x:Class="DuplexScanPDF.Notes.UI.Views.CanvasView"
+             x:DataType="vm:CanvasViewModel"
+             x:Name="CanvasRoot"
+             Background="{DynamicResource NcPage}">
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <Border x:Name="CanvasHeader" Background="{DynamicResource NcPage}" Padding="14,8,14,4">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+        <Panel x:Name="CanvasBackHost" />
+        <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+          <TextBlock x:Name="BoardTitle" Text="{Binding Title}" FontSize="{DynamicResource LeafFont20}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="BoardCount" Classes="muted" Text="{Binding CountText}" />
+        </StackPanel>
+        <Border x:Name="CanvasTools" Grid.Column="2" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="20" Padding="3" VerticalAlignment="Center" IsVisible="{Binding !IsReadOnly}">
+          <StackPanel x:Name="CanvasToolsHost" Orientation="Horizontal" Spacing="1" />
+        </Border>
+        <StackPanel x:Name="CanvasActionsHost" Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Row="1" Margin="10,2,10,2" Spacing="4">
+      <Border IsVisible="{Binding IsReadOnly}" Background="{DynamicResource NcAccentSoft}" CornerRadius="6" Padding="10,6">
+        <TextBlock x:Name="ReadOnlyBanner" Text="{Binding ReadOnlyText}" TextWrapping="Wrap" />
+      </Border>
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding CanEditText}">
+        <TextBox x:Name="CardTextBox" Text="{Binding EditText, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120"
+                 AutomationProperties.Name="{Binding T[canvas.card.text]}" PlaceholderText="{Binding T[canvas.card.placeholder]}"
+                 Background="{DynamicResource NcCard}" BorderBrush="{DynamicResource NcBorder}" CornerRadius="12" />
+        <Button Grid.Column="1" Content="{Binding T[canvas.apply_text]}" Command="{Binding ApplyTextCommand}" Margin="6,0,0,0" VerticalAlignment="Top" />
+      </Grid>
+      <TextBlock x:Name="CanvasStatus" Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- unsaved changes -->
+    <Border Grid.Row="2" IsVisible="{Binding AskLeave}" Background="{DynamicResource NcCard}" BorderBrush="{DynamicResource NcBorder}"
+            BorderThickness="1" Margin="10,2" CornerRadius="16" Padding="10,6">
+      <WrapPanel>
+        <TextBlock Text="{Binding T[canvas.unsaved]}" VerticalAlignment="Center" Margin="0,0,10,4" />
+        <Button Classes="primary" Content="{Binding T[canvas.save_leave]}" Command="{Binding SaveAndLeaveCommand}" Margin="0,0,6,4" />
+        <Button Content="{Binding T[canvas.leave_without_saving]}" Command="{Binding LeaveWithoutSavingCommand}" Margin="0,0,6,4" />
+        <Button Content="{Binding T[canvas.cancel]}" Command="{Binding StayCommand}" Margin="0,0,6,4" />
+      </WrapPanel>
+    </Border>
+
+    <!-- board -->
+    <Grid Grid.Row="3">
+      <Border Margin="8,4,8,8" CornerRadius="16" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" ClipToBounds="True">
+        <c:CanvasSurface x:Name="Surface" Board="{Binding}"
+                         AutomationProperties.Name="{Binding T[canvas.surface.name]}" />
+      </Border>
+      <TextBlock Classes="muted" Text="{Binding T[canvas.surface.help]}" Margin="20,0,0,14"
+                 HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False" TextWrapping="Wrap" />
+
+      <!-- note picker -->
+      <Border x:Name="NotePicker" IsVisible="{Binding IsNotePickerOpen}" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}"
+              BorderThickness="1" CornerRadius="8" Padding="10" Margin="16" Width="300" MaxHeight="440" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <TextBlock Classes="section" Text="{Binding T[canvas.pick_note.heading]}" TextWrapping="Wrap" />
+          <TextBox Grid.Row="1" Text="{Binding PickerQuery, Mode=TwoWay}" PlaceholderText="{Binding T[canvas.pick_note.search]}" Margin="0,6" AutomationProperties.Name="{Binding T[canvas.pick_note.search_name]}" />
+          <ScrollViewer Grid.Row="2">
+            <ItemsControl ItemsSource="{Binding PickerItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PickNote">
+                  <Button Classes="bar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                          Command="{Binding #CanvasRoot.((vm:CanvasViewModel)DataContext).PickNoteCommand}" CommandParameter="{Binding}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted" Text="{Binding Folder}" FontSize="{DynamicResource LeafFont11}" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
+      <!-- PDF page picker -->
+      <Border x:Name="PdfPicker" IsVisible="{Binding IsPdfPickerOpen}" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}"
+              BorderThickness="1" CornerRadius="8" Padding="10" Margin="16" Width="320" MaxHeight="440" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <TextBlock Classes="section" Text="{Binding T[canvas.pick_pdf.heading]}" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,6">
+            <TextBlock Text="{Binding T[canvas.pick_pdf.before_page]}" VerticalAlignment="Center" />
+            <NumericUpDown Value="{Binding PdfPage, Mode=TwoWay}" Minimum="1" Maximum="100" Increment="1" FormatString="0" Width="110"
+                           AutomationProperties.Name="{Binding T[canvas.pick_pdf.page_name]}" />
+            <TextBlock Text="{Binding T[canvas.pick_pdf.after_page]}" VerticalAlignment="Center" />
+          </StackPanel>
+          <ScrollViewer Grid.Row="2">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="muted" Text="{Binding PdfListStatus}" IsVisible="{Binding HasPdfListStatus}" Margin="6,12" TextWrapping="Wrap" HorizontalAlignment="Center" />
+              <ItemsControl ItemsSource="{Binding PdfItems}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PickPdf">
+                    <Button Classes="bar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Command="{Binding #CanvasRoot.((vm:CanvasViewModel)DataContext).PickPdfCommand}" CommandParameter="{Binding}">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted" Text="{Binding Folder}" FontSize="{DynamicResource LeafFont11}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

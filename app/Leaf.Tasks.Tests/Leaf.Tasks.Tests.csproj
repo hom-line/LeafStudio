@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.4 J1-J12 (spec _handoff/S6_4_TASK_CORE_SPEC_zh_TW.md 4.3): tasks, leases, the two-process claim race, the
+       repair after a real kill, cancel, retry, scheduling and the outbox. A small console runner like
+       Leaf.Artifacts.Tests; it also runs as its own child process (J4, J6). Every database and folder is in a new
+       temporary folder; no user data, no network. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Leaf.Tasks.Tests</AssemblyName>
+    <RootNamespace>Leaf.Tasks.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+</Project>

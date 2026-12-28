@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.2 (spec _handoff/S6_2_PROJECT_REGISTRY_SPEC_zh_TW.md, Y1-Y9 A): the project registry of the V5.5 plan's F2.
+       Workspaces, projects and subprojects, members, grants, cross-project references and project folders, in SQLite
+       through Windows' own winsqlite3.dll (Y2 A: no NuGet package, ADR-0005). No user interface, no network, and
+       nothing in Leaf uses it yet (Y1 A). App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Registry</AssemblyName>
+    <RootNamespace>Leaf.Registry</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Leaf.Registry.Tests" />
+    <!-- S6.3 Z2 A: Leaf.Artifacts uses the same connection and access check (one transaction). -->
+    <InternalsVisibleTo Include="Leaf.Artifacts" />
+    <InternalsVisibleTo Include="Leaf.Artifacts.Tests" />
+    <!-- S6.4 Q2 A: Leaf.Tasks the same way. -->
+    <InternalsVisibleTo Include="Leaf.Tasks" />
+    <InternalsVisibleTo Include="Leaf.Tasks.Tests" />
+    <!-- S6.5 B3 A: Leaf.Blocks the same way. -->
+    <InternalsVisibleTo Include="Leaf.Blocks" />
+    <InternalsVisibleTo Include="Leaf.Blocks.Tests" />
+    <!-- S6.6 G1 A: Leaf.Search the same way. -->
+    <InternalsVisibleTo Include="Leaf.Search" />
+    <InternalsVisibleTo Include="Leaf.Search.Tests" />
+    <!-- S6.7: the tool bus reads grants and writes its records in the same transactions. -->
+    <InternalsVisibleTo Include="Leaf.Tools" />
+    <InternalsVisibleTo Include="Leaf.Tools.Tests" />
+    <!-- S6.8: the orchestrator records runs, node tasks and handoffs in the same transactions. -->
+    <InternalsVisibleTo Include="Leaf.Agents" />
+    <InternalsVisibleTo Include="Leaf.Agents.Tests" />
+    <!-- S6.9: the workspace service lists the workspaces and the sources and artifacts of a project by ID, then reads
+         each one through the checked getters. -->
+    <InternalsVisibleTo Include="Leaf.Workspace" />
+    <InternalsVisibleTo Include="Leaf.Workspace.Tests" />
+    <!-- S6.34: the bridge to Leaf Chat keeps its record and lists what a project holds in the same database. -->
+    <InternalsVisibleTo Include="Leaf.Bridge" />
+    <InternalsVisibleTo Include="Leaf.Bridge.Tests" />
+  </ItemGroup>
+</Project>

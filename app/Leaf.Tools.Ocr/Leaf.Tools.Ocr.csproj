@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.7 (P5 A): the OCR tool of the tool bus. It calls Dsp.Core's NativeOcr (the local Tesseract, run in a Job
+       Object by TesseractRunner) with an explicit tesseract.exe and a work folder the bus made; the OCR code itself is
+       not changed. Kept apart so that Leaf.Tools does not depend on the older code. No network. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Tools.Ocr</AssemblyName>
+    <RootNamespace>Leaf.Tools.Ocr</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Tools\Leaf.Tools.csproj" />
+    <ProjectReference Include="..\Dsp.Core\Dsp.Core.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+</Project>

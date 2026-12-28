@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.58: writes every interface text (shell + notes centre, zh-TW and English) to one JSON file for translating.
+       Run after building Shell.Tests:
+       dotnet run -c Release - - "app\Shell.Tests\bin\Release\net10.0" texts.json   (no space between the two dashes) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

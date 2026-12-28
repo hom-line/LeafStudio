@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Shared Avalonia views and view models of the notes centre. No desktop-only API here, so a
+       mobile head (Android / iOS, roadmap stage 5) can reuse this project as it is. -->
+  <PropertyGroup>
+    <AssemblyName>DuplexScanPDF.Notes.UI</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Notes.UI</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <!-- S4.6c 相容模式: page pictures as JPEG 94 like test_notes. The same SkiaSharp that Avalonia.Skia (12.1.4) and
+         Dsp.UI already use (in the local package cache, no new download); it is cross-platform, as Avalonia's Skia is. -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Notes.Core\Notes.Core.csproj" />
+    <!-- S4.10 R5 (D135): the Leaf design language, shared with the shell -->
+    <ProjectReference Include="..\..\app\Leaf.Design\Leaf.Design.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Notes.UI.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DuplexScanPDF.Notes.UI.ViewModels"
+             xmlns:c="using:DuplexScanPDF.Notes.UI.Controls"
+             xmlns:leaf="using:DuplexScanPDF.Shell.UI.Design"
+             x:Class="DuplexScanPDF.Notes.UI.Views.PdfImportView"
+             x:DataType="vm:PdfImportViewModel"
+             x:Name="ImportRoot"
+             Background="{DynamicResource NcPage}">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <!-- title bar -->
+    <Border x:Name="ImportHeader" Background="{DynamicResource NcPage}" Padding="14,8,14,4">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+        <Panel x:Name="ImportBackHost" />
+        <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding T[import.title]}" FontSize="{DynamicResource LeafFont20}" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" Text="{Binding T[import.subtitle]}" TextWrapping="Wrap" />
+        </StackPanel>
+        <Border x:Name="ImportTools" Grid.Column="2" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="20" Padding="4" VerticalAlignment="Center">
+          <StackPanel x:Name="ImportToolsHost" Orientation="Horizontal" Spacing="4" />
+        </Border>
+        <Panel x:Name="ImportActionHost" Grid.Column="3" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+
+    <!-- source folders (NC-D6) -->
+    <StackPanel Grid.Row="1" Margin="14,10,14,4" Spacing="4">
+      <TextBlock Classes="section" Margin="0" Text="{Binding T[import.folders]}" />
+      <ItemsControl ItemsSource="{Binding Folders}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Border Background="{DynamicResource NcCard}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="12" Padding="10,2,2,2" Margin="0,2" MaxWidth="640" HorizontalAlignment="Left">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding}" FontSize="{DynamicResource LeafFont12}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                <Button Grid.Column="1" Classes="bar" ToolTip.Tip="{Binding #ImportRoot.((vm:PdfImportViewModel)DataContext).T[import.remove.tip]}" AutomationProperties.Name="{Binding #ImportRoot.((vm:PdfImportViewModel)DataContext).T[import.remove.name]}"
+                        Command="{Binding #ImportRoot.((vm:PdfImportViewModel)DataContext).RemoveFolderCommand}" CommandParameter="{Binding}">
+                  <leaf:LeafIcon Glyph="close" Width="18" Height="18" />
+                </Button>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <WrapPanel>
+        <ProgressBar IsIndeterminate="True" Width="60" IsVisible="{Binding IsListing}" VerticalAlignment="Center" Margin="0,0,8,4" />
+        <TextBlock x:Name="ImportStatus" Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </WrapPanel>
+      <TextBlock x:Name="ListWarningText" Text="{Binding ListWarning}" IsVisible="{Binding HasListWarning}" Foreground="{DynamicResource NcWarn}" TextWrapping="Wrap" />
+      <TextBlock x:Name="FolderMessage" Classes="muted" Foreground="{DynamicResource NcWarn}" Text="{Binding FolderProblem}" TextWrapping="Wrap" IsVisible="{Binding HasFolderProblem}" />
+    </StackPanel>
+
+    <!-- PDF list: virtualised; over a limit = listed, not selectable, reason shown (D3) -->
+    <Grid Grid.Row="2">
+      <ScrollViewer Padding="14,4">
+        <ItemsControl x:Name="PdfRows" ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PdfRowViewModel">
+              <Button Classes="pdfrow" Classes.selected="{Binding IsSelected}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8" Margin="0,3"
+                      Background="{DynamicResource NcCard}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="14"
+                      IsEnabled="{Binding CanSelect}" ToolTip.Tip="{Binding ReasonText}" ToolTip.ShowOnDisabled="True"
+                      AutomationProperties.Name="{Binding AccessibleName}"
+                      Command="{Binding #ImportRoot.((vm:PdfImportViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}">
+                <Grid ColumnDefinitions="72,*">
+                  <Border Width="64" Height="64" Background="{DynamicResource NcBar}" CornerRadius="4">
+                    <Panel>
+                      <c:NotePagePreview Preview="{Binding Thumbnail}" IsVisible="{Binding HasThumbnail}" />
+                      <TextBlock Text="PDF" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasThumbnail}" />
+                    </Panel>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <WrapPanel>
+                      <TextBlock Classes="muted" Text="{Binding DateText}" Margin="0,0,10,0" />
+                      <TextBlock Classes="muted" Text="{Binding SizeText}" Margin="0,0,10,0" />
+                      <TextBlock Classes="muted" Text="{Binding PagesText}" />
+                    </WrapPanel>
+                    <TextBlock Classes="muted" Foreground="{DynamicResource NcWarn}" Text="{Binding UnselectableReason}"
+                               IsVisible="{Binding HasReason}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Classes="muted" FontSize="{DynamicResource LeafFont15}" TextWrapping="Wrap" Margin="24" />
+    </Grid>
+
+    <!-- bottom bar -->
+    <Border Grid.Row="3" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="0,1,0,0" Padding="14,8">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="SelectedLabel" Text="{Binding SelectedText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="muted" Text="{Binding TargetText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TargetFolder}" />
+        </StackPanel>
+        <Panel x:Name="ImportCancelHost" Grid.Column="1" Margin="8,0" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" x:Name="ImportResult" Text="{Binding ResultText}" IsVisible="{Binding HasResult}"
+                   Foreground="{DynamicResource NcWarn}" TextWrapping="Wrap" Margin="0,6,0,0" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

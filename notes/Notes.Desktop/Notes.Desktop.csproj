@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Desktop head (Windows now; macOS / Linux later) of the notes centre. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>DuplexScanPDF.Notes</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Notes.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Notes.UI\Notes.UI.csproj" />
+  </ItemGroup>
+</Project>

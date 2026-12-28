@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.0 tests T1-T12: the real shell screens in Avalonia's headless platform plus the algorithm service host.
+       No test framework package: a small console runner, as Notes.UI.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DuplexScanPDF.Shell.Tests</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Shell.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.UI\Dsp.UI.csproj" />
+    <ProjectReference Include="..\Dsp.Translate\Dsp.Translate.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- S4.3c1 (D88): the built-in watermark picture next to the tests, as next to the shell -->
+    <None Include="..\Shell.Desktop\Assets\watermark-leaf.png" Link="Assets\watermark-leaf.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

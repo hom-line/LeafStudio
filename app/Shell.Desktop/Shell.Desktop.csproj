@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.0: the one window (D57). S6.20 (R3 A): built as "Leaf Studio.exe" (was DuplexScanPDF.exe until S6.19);
+       the namespaces and the other DLLs keep their names. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Leaf Studio</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Shell.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- S4.0b: the Leaf icon (D63), made by tools/make_leaf_icons.py; S6.20 keeps it. -->
+    <ApplicationIcon>Assets\leaf.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="Assets\leaf.ico;Assets\leaf-*.png;Assets\watermark-leaf.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <!-- S6.49 (W1 A; the user agreed to the download, 2026-12-13): Canvas previews in the WebView2 runtime Windows
+         already has. Microsoft's BSD-style license (THIRD_PARTY_NOTICES_GS04.md). -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.UI\Dsp.UI.csproj" />
+  </ItemGroup>
+  <!-- S6.49: only WebView2's Core is used (hosted in Avalonia); its WPF and WinForms parts are not referenced or shipped. -->
+  <Target Name="LeafWebView2CoreOnly" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf' Or '%(Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
+    </ItemGroup>
+  </Target>
+</Project>

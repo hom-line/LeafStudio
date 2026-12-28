@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.2 R1-R12 (spec _handoff/S6_2_PROJECT_REGISTRY_SPEC_zh_TW.md 4.3): the project registry's own tests.
+       A small console runner like Leaf.Contracts.Tests (no test framework package). Every database and folder is in
+       a new temporary folder; no user data, no network. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Leaf.Registry.Tests</AssemblyName>
+    <RootNamespace>Leaf.Registry.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+</Project>

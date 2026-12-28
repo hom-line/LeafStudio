@@ -1,0 +1,111 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- DuplexScanPDF notes centre look: own palette (accent #1976D2 as the DuplexScanPDF main window),
+       light and dark. Not modelled on any other notes app. -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="NcPage" Color="#F5F4F0" />
+          <SolidColorBrush x:Key="NcBar" Color="#ECEAE4" />
+          <SolidColorBrush x:Key="NcCard" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="NcCardHover" Color="#E7E4DC" />
+          <SolidColorBrush x:Key="NcBorder" Color="#D6D2C8" />
+          <SolidColorBrush x:Key="NcText" Color="#1B2226" />
+          <SolidColorBrush x:Key="NcMuted" Color="#5A6266" />
+          <SolidColorBrush x:Key="NcAccent" Color="#0E7490" />
+          <SolidColorBrush x:Key="NcAccentSoft" Color="#E6F4F7" />
+          <SolidColorBrush x:Key="NcWarn" Color="#B91C1C" />
+          <SolidColorBrush x:Key="NcInvalid" Color="#B9B4AA" />
+          <SolidColorBrush x:Key="NcPrimaryFill" Color="#0E7490" />
+          <SolidColorBrush x:Key="NcOnPrimary" Color="#FFFFFF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="NcPage" Color="#121414" />
+          <SolidColorBrush x:Key="NcBar" Color="#171A1B" />
+          <SolidColorBrush x:Key="NcCard" Color="#1D2122" />
+          <SolidColorBrush x:Key="NcCardHover" Color="#262B2C" />
+          <SolidColorBrush x:Key="NcBorder" Color="#363C3D" />
+          <SolidColorBrush x:Key="NcText" Color="#F2F1EE" />
+          <SolidColorBrush x:Key="NcMuted" Color="#A3A9A8" />
+          <SolidColorBrush x:Key="NcAccent" Color="#22D3EE" />
+          <SolidColorBrush x:Key="NcAccentSoft" Color="#123A44" />
+          <SolidColorBrush x:Key="NcWarn" Color="#F87171" />
+          <SolidColorBrush x:Key="NcInvalid" Color="#4A5051" />
+          <SolidColorBrush x:Key="NcPrimaryFill" Color="#123A44" />
+          <SolidColorBrush x:Key="NcOnPrimary" Color="#22D3EE" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="Button.card">
+    <Setter Property="Background" Value="{DynamicResource NcCard}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="24" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="Margin" Value="6" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Height" Value="214" />
+  </Style>
+  <Style Selector="Button.card:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NcCardHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NcAccent}" />
+  </Style>
+  <Style Selector="Button.card.invalid">
+    <Setter Property="Background" Value="{DynamicResource NcInvalid}" />
+  </Style>
+  <Style Selector="Button.bar">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="{DynamicResource LeafFont18}" />
+    <Setter Property="MinWidth" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource NcText}" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource NcPrimaryFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource NcOnPrimary}" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleButton.chip">
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="Margin" Value="0,0,8,0" />
+    <Setter Property="Background" Value="{DynamicResource NcCard}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NcBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NcAccentSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NcAccent}" />
+    <Setter Property="Foreground" Value="{DynamicResource NcAccent}" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource NcMuted}" />
+    <Setter Property="FontSize" Value="{DynamicResource LeafFont12}" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="{DynamicResource LeafFont15}" />
+    <Setter Property="Margin" Value="0,16,0,6" />
+    <Setter Property="Foreground" Value="{DynamicResource NcText}" />
+  </Style>
+  <!-- N2 import list: the chosen PDF -->
+  <Style Selector="Button.pdfrow.selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NcAccentSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NcAccent}" />
+  </Style>
+  <!-- N3: a [[link]] to a title no note has yet -->
+  <Style Selector="TextBlock.unresolved">
+    <Setter Property="FontStyle" Value="Italic" />
+    <Setter Property="TextDecorations" Value="Underline" />
+  </Style>
+</Styles>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.1 tests C1-C13 (S4_1_COLLECTION_SPEC 7.1): the new shell's "collection to PDF" against the Tk version's
+       answers (tools/s41_reference.py). The thresholds here were written by Claude before the implementation and
+       are not to be changed by the implementing branch. No test framework package: a small console runner. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DuplexScanPDF.Collection.Tests</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Collection.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.Collection\Dsp.Collection.csproj" />
+  </ItemGroup>
+</Project>

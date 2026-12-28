@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.6 (spec _handoff/S6_6_KNOWLEDGE_SEARCH_SPEC_zh_TW.md, G1-G9 A): knowledge search of the V5.5 plan's F6.
+       A project-scoped index of block notes, artifacts and sources in the project registry's database (schema
+       version 5: FTS4 over tokens cut in C#, CJK in character pairs, checked again character by character),
+       permission-first queries with layered results, staleness, and cache keys with their invalidation. It writes no
+       files, has no model, no vectors and no network. No user interface (G1 A). App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Search</AssemblyName>
+    <RootNamespace>Leaf.Search</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Blocks\Leaf.Blocks.csproj" />
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Leaf.Search.Tests" />
+    <!-- S6.7: the tool bus computes cache keys with the same canonical JSON. -->
+    <InternalsVisibleTo Include="Leaf.Tools" />
+    <!-- S6.8: a plan's hash uses the same canonical JSON. -->
+    <InternalsVisibleTo Include="Leaf.Agents" />
+  </ItemGroup>
+</Project>

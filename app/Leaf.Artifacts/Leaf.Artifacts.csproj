@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.3 (spec _handoff/S6_3_SOURCE_ARTIFACT_SPEC_zh_TW.md, Z1-Z9 A): sources, artifacts, blobs, provenance,
+       exports and the repair after a crash (V5.5 section 4, F3). It writes files only in its blob and staging folders
+       and, for an export, as a new file in a project folder the user registered for writing (ADR-0008 to ADR-0010).
+       The tables are in the project registry's database (schema version 2, Leaf.Registry\Schema.cs). No user
+       interface, no network, and nothing in Leaf uses it yet (Z1 A). App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Artifacts</AssemblyName>
+    <RootNamespace>Leaf.Artifacts</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Leaf.Artifacts.Tests" />
+    <!-- S6.7: the tool bus checks file names and media types with the same rules. -->
+    <InternalsVisibleTo Include="Leaf.Tools" />
+    <!-- S6.9: the file list of the 專案 page uses the same inside-the-folder rules. -->
+    <InternalsVisibleTo Include="Leaf.Workspace" />
+    <InternalsVisibleTo Include="Leaf.Bridge" />
+  </ItemGroup>
+</Project>

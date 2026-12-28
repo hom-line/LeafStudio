@@ -1,0 +1,619 @@
+{
+  "schema": "leaf.s52-legacy-dropped/1",
+  "note": "S5.2e (spec section 14, Q11 A, Q22 A): a record only. The legacy section is gone and nothing reads this file any more. Each entry is an old-repository test file that a Leaf test replaced or the user retired; the rows are in _handoff/S5_2B_GROUP2_MAP.json and _handoff/S5_2C2_GROUP3_MAP.json.",
+  "files": [
+    {
+      "file": "test_a6_signer_thumbprint.py",
+      "group": 1,
+      "sha256": "2ae7104382dabcec049584fec17918a967038ecaed5aa854565f4a5fadc246a6"
+    },
+    {
+      "file": "test_algo_worker.py",
+      "group": 1,
+      "sha256": "7ce4c1da39b127d757bb70c21954b199ac8c870d7068f090204b96157f62f8ec"
+    },
+    {
+      "file": "test_annotations.py",
+      "group": 1,
+      "sha256": "cdffaab760e16e21e30a347238abfababfeb3402af98e846ba1b29a871dd0af4"
+    },
+    {
+      "file": "test_bat_crlf_v0100.py",
+      "group": 1,
+      "sha256": "8d60a5c9c405f80f27c041e0c85a23756c2a1f5f286a98faacffd492e594a68f"
+    },
+    {
+      "file": "test_engine_client_s3.py",
+      "group": 1,
+      "sha256": "76e7bba39e2bac33c6c3ab77641406f8729a46be37b27269c8a7b5784218e4c9"
+    },
+    {
+      "file": "test_engine_client_s4.py",
+      "group": 1,
+      "sha256": "25b92b07c1b30c88d5167f50de70c838731613f3f9c4d5044a97fbbe9201ceeb"
+    },
+    {
+      "file": "test_engine_parity_a4.py",
+      "group": 1,
+      "sha256": "2b09ad980b19ec2eb7cdc7d55506ec51a9d7eb58b71bfda04cb54bff7972cf5a"
+    },
+    {
+      "file": "test_engine_switch_a3.py",
+      "group": 1,
+      "sha256": "78f7cdaee898a001d3cf5d12844634100b397720349e126bbaf9b117d0ac16e1"
+    },
+    {
+      "file": "test_engine_switch_a4.py",
+      "group": 1,
+      "sha256": "e31bcbac1551aa17ecf0a0a14d07352fe0840da401fb9ac425cc39b035394e96"
+    },
+    {
+      "file": "test_engine_switch_a5.py",
+      "group": 1,
+      "sha256": "3f399df5b83f38d097ff6adbe425e2075decd994085cc43a5dc7e8e7b7c784c5"
+    },
+    {
+      "file": "test_engine_switch_a5b.py",
+      "group": 1,
+      "sha256": "8d54bac90acefa2c0153452a4fa7e5bf469d912fb477a122962c95975a469dd5"
+    },
+    {
+      "file": "test_engine_switch_a5d.py",
+      "group": 1,
+      "sha256": "1bd9203cc6adeed0bb56b5c2f1774944176060bfc2536955c4edf1f0c0942b52"
+    },
+    {
+      "file": "test_engine_switch_a6.py",
+      "group": 1,
+      "sha256": "5bae00beae4298252d4482e1c2075b4daba593b30190198374ad5b6031f36035"
+    },
+    {
+      "file": "test_formula_rev5.py",
+      "group": 1,
+      "sha256": "644d6231a79785acccbe322f44cc1b85a93cb5008f8d48beabadd330c05eaed7"
+    },
+    {
+      "file": "test_glyphsense_geometry_v794.py",
+      "group": 1,
+      "sha256": "b3bd50cc06f401a6fc6a9d41977f568b69be3fd13f801891adb1870d1b2b0891"
+    },
+    {
+      "file": "test_glyphsense_gs02.py",
+      "group": 1,
+      "sha256": "cba78f5ec803d321a12d366df9e9046cbc79882d185a79c659a7342fa854e633"
+    },
+    {
+      "file": "test_glyphsense_gs025.py",
+      "group": 1,
+      "sha256": "63aafa9fb20c4fa7543edbb186d1ecf5790c3a93d75c731536c717b23a9f460d"
+    },
+    {
+      "file": "test_glyphsense_gs026.py",
+      "group": 1,
+      "sha256": "81cedbde856a4f64d69c3bb01369cba2758cd10eec6ca7f77cf8b9dd565a2533"
+    },
+    {
+      "file": "test_glyphsense_gs027.py",
+      "group": 1,
+      "sha256": "4e1f5dc26a0ee8474339e4842275ccad84c9503f8c8363994886f0de034b621e"
+    },
+    {
+      "file": "test_glyphsense_gs07.py",
+      "group": 1,
+      "sha256": "44e7124a355eee755edf01c3af04d34bf041fc0800fe6305470dc74070efd42f"
+    },
+    {
+      "file": "test_glyphsense_handfont.py",
+      "group": 1,
+      "sha256": "337028cb4c83fbb33211179375ce0bb0936a41b244734f8237c0dcb99dfbc013"
+    },
+    {
+      "file": "test_glyphsense_refinement_v791.py",
+      "group": 1,
+      "sha256": "3f4274743ee2e6f22e7cfe437fa8d5b9ffd3410af700ce2e35e1d7ce22f6202f"
+    },
+    {
+      "file": "test_glyphsense_steady.py",
+      "group": 1,
+      "sha256": "4820d2396f27f572688ed111d58f581eb911ebf541e6572945b4c6411031907f"
+    },
+    {
+      "file": "test_glyphsense_topology_v792.py",
+      "group": 1,
+      "sha256": "c04371276d3d4464693e8320a1dff2df2ebea1e776db54f9b0824806d8b467d1"
+    },
+    {
+      "file": "test_glyphsense_v79.py",
+      "group": 1,
+      "sha256": "74e08e9934ac48590ea9254472460c8e64a59fa7d47fb60f95cc4e630e9d3aa4"
+    },
+    {
+      "file": "test_glyphsense_v793.py",
+      "group": 1,
+      "sha256": "9fb734ea50fb2b55fa99d3cda181252d410671f34a030fb4306ac619c21d40c6"
+    },
+    {
+      "file": "test_glyphsense_v797.py",
+      "group": 1,
+      "sha256": "a34ca83b99a239377bb8a7d5bf54e2b510f67dc34454f8cd0ce1f64a804df45d"
+    },
+    {
+      "file": "test_glyphsense_v798.py",
+      "group": 1,
+      "sha256": "52f0a9a4bff54d7850e3cf9468b3acfc64920e3690d44654c1f5227c417b07ab"
+    },
+    {
+      "file": "test_glyphsense_variations_v79.py",
+      "group": 1,
+      "sha256": "769d5f052338b5234292682e2ce00aafac4918e7d2cfa2dec777e72de144eebe"
+    },
+    {
+      "file": "test_handwriting_engine_setup_rev9_1.py",
+      "group": 1,
+      "sha256": "cf7bfa3ebbd421b3a470ba1deb5328e8a36f90bb97f84f8b1252bf96eb946275"
+    },
+    {
+      "file": "test_handwriting_windows_path_rev9_2.py",
+      "group": 1,
+      "sha256": "60068a6ea841391b2e7d2f88be956823f13ea22ac988097b23a23f1c0663df87"
+    },
+    {
+      "file": "test_header_footer_a5c.py",
+      "group": 1,
+      "sha256": "5abd03c72e96b822fbaa514b1e0ed67a8a9bafdc98e025e8c8148048fee8464e"
+    },
+    {
+      "file": "test_latin_word_fix_v095.py",
+      "group": 1,
+      "sha256": "13ae32bc5a0d10d025734a3b9861b0972331d380f88a4397f228314d7f408a0c"
+    },
+    {
+      "file": "test_ocr_locate_v080.py",
+      "group": 1,
+      "sha256": "33af8188343e6e29c7acfe583fa72c47b57411609a150ad5e46f129026c06e51"
+    },
+    {
+      "file": "test_ocr_multilang.py",
+      "group": 1,
+      "sha256": "0adfaa86340e2234689d4f272d9a1bf55e8f9e13f542ad0084167e0c31d3cd0e"
+    },
+    {
+      "file": "test_pdfstudio_bridge_v093.py",
+      "group": 1,
+      "sha256": "524a626dcebeb4e334ef466ec98fe69dbd7e5e313d8bc62b5182799495a25608"
+    },
+    {
+      "file": "test_pdfstudio_component_v0916.py",
+      "group": 1,
+      "sha256": "471e84d7b06eb4a48d616deebd68fce6ca7ad46a1cedea05b4c05b2ff4ddc896"
+    },
+    {
+      "file": "test_pdfstudio_h1_v0915.py",
+      "group": 1,
+      "sha256": "fd7dd3dfb5a359ec3c6a99d968ab804c71876b86a5a0ff7c3daa39a15e7473ea"
+    },
+    {
+      "file": "test_pdfstudio_pe_v0101.py",
+      "group": 1,
+      "sha256": "162a62754f551a3cee654de41ddc33ab913055445b1814a37c2246e747f6cfff"
+    },
+    {
+      "file": "test_run_suite_s1.py",
+      "group": 2,
+      "sha256": "5560120b578aab84587f53f825d21fedd13678bfdb0356f76038e16db83c0cd7",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_static_names_v094.py",
+      "group": 1,
+      "sha256": "62e7dd33bc03b8dc6d38c92e85589abd2cbb643457da09454cbc8962a920d7c0"
+    },
+    {
+      "file": "test_text_control_chars.py",
+      "group": 1,
+      "sha256": "a39ddfda67dccdeafe4440bcd4e84b961e6de51597400d34c0f58eb9e15b8bdb"
+    },
+    {
+      "file": "test_translate_v097.py",
+      "group": 1,
+      "sha256": "4d45b1fd299b7db81a8d77a7c6b9453c74da3f75c3ecc7b9d8cc11579fa93fa3"
+    },
+    {
+      "file": "test_translate_v098.py",
+      "group": 1,
+      "sha256": "69e1bda89b15bd169a193907d7f60583fe15d007e34e710e9c6d31be4e6edeb5"
+    },
+    {
+      "file": "test_translate_v099.py",
+      "group": 1,
+      "sha256": "d165ca5a2ecefa921970715411accc09ca568bb8ece5198fcc476630b2ea4cdd"
+    },
+    {
+      "file": "test_wm_plan_a5.py",
+      "group": 1,
+      "sha256": "7d133e9f15849bb61a5a8337074c611198dbfab8a402f2e0bf885190eadf229a"
+    },
+    {
+      "file": "test_components_m2.py",
+      "group": 2,
+      "sha256": "8fb906897fc35e9edeeabe31e1b2b89e66e4fce032d56d57996ee27d558eb554",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_engine_parity_a2.py",
+      "group": 2,
+      "sha256": "e3b1cced5188a8cdacb8dfa9c96de4c496ed338c1eae7fb8ebf054bf39c0ee7f",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_engine_parity_a3.py",
+      "group": 2,
+      "sha256": "de171c87afc92075cf19637487a752da991c55b52d4297acc70a8e000dc66cd3",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_engine_parity_a5.py",
+      "group": 2,
+      "sha256": "f8b9d4e6e8c2b4d2ebdae5ea37efde57c7911731c9e5bf149db516e1dd22a3c9",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_engine_parity_a6.py",
+      "group": 2,
+      "sha256": "b2072a930283532b6ba3a42bf89e3c03847d31db6516922824f7a3b1f97b0fbc",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_engine_parity_s3.py",
+      "group": 2,
+      "sha256": "9d61900c9a9b01e969c666f0774420b98adf75f488b38a7f8b1075b6fb1a0b95",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_engine_parity_s4.py",
+      "group": 2,
+      "sha256": "651e1c8002356cff9c25bf182bf016d317d31310ca47a5db6aa747b7c14ddb17",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_engine_switch_s4b.py",
+      "group": 2,
+      "sha256": "051433ee47704c79833967b840939d47c8faafe3c468a5362aa717061e933591",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_glyphsense_discrimination_v795.py",
+      "group": 2,
+      "sha256": "9162599d6df4012796fb8477cf7e9fe2da56c94048c453f8405a31b049968f29",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_glyphsense_gs01.py",
+      "group": 2,
+      "sha256": "ad30244e91835c7ca60bf0a5c9ee9a51df171341e344d956263344589d07255d",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_glyphsense_gs05.py",
+      "group": 2,
+      "sha256": "93e96915eca954a52d122e202107303c58034bd5be3c2ba9673a6504bbd8e26c",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_glyphsense_latin_v796.py",
+      "group": 2,
+      "sha256": "7c03ec2ecf25c57bd4082edb1c5f6cac7ce41ebf26bcedd72a1b5b44cc248e63",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_i18n_v0910.py",
+      "group": 2,
+      "sha256": "b288a6f9403d25586e658415c510cc5a936a26035aebfd4bca65c9f80f6d5457",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_prepare_test_settings_v083.py",
+      "group": 2,
+      "sha256": "50e86a67e8d4891c340a4ee5508eace63f4a635cb57f8caed5ac817a96adeb8c",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_release_v0910.py",
+      "group": 2,
+      "sha256": "66d4f3f52c4f4cac6356a2c0e7b3974487bda7cd0f1ac36c33dc3453203bfc04",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_rev10_1_compat.py",
+      "group": 2,
+      "sha256": "da22524c474aa249d01d82159904d45be2f354c1c80684311a71b338ec40b924",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_template_parts_v0913.py",
+      "group": 2,
+      "sha256": "ea9bc94fc1bf008bdb0e388da6a3f18a91a9b1fd7c8439aefd508ebe849c8efa",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_dsp_core_m1.py",
+      "group": 3,
+      "sha256": "bccd07bcc0a95d5865fd8c656a0ee45048a70c440debc3484e1db606316b1952",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_engine_parity_a1.py",
+      "group": 3,
+      "sha256": "4dc7d20dfc8e71cdf10bd778c4fb55b48014e82799d5dce466f3fbddc78b34ab",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_engine_switch_a1.py",
+      "group": 3,
+      "sha256": "89cfb0b854dcf5c032ee093b6230527ea9c41cfb07895c4438daa18215ebde71",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_engine_switch_a2.py",
+      "group": 3,
+      "sha256": "25008b1d7ff8c11dde9e4b3f35a97b34cdf7b5e429308ac93b099d2ab96f7645",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_engine_switch_s3c.py",
+      "group": 3,
+      "sha256": "efe0701b2840ddcc8a632e5f41790b8f78d675e9f605a2ac3d74e54c443c98f3",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_engine_switch_s4c.py",
+      "group": 3,
+      "sha256": "8e8eacc0b0634af73f940a57a284de607dfd51551bbd49e03dd7988237f51071",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_no_pymupdf_a4.py",
+      "group": 3,
+      "sha256": "ef6933f929c50f46d7a788e47058c8b6a5bb0b0e319f664c33212fbfa1167257",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_rev2.py",
+      "group": 3,
+      "sha256": "043f84bdb82fdbd4ff247a383e07b32a2019e2185dd9c7693658c8c620882802",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_v072_core.py",
+      "group": 3,
+      "sha256": "fb81f9c0937b7ad1146c3dc06aa131c9d2552ae363c9b8b17c4d5c447509f0ed",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_v073_smart.py",
+      "group": 3,
+      "sha256": "c215ed2bdb8366236e8b0fed84bcb6d0a622544dc339a87b51921f892d639449",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_v074_quality.py",
+      "group": 3,
+      "sha256": "cf032c4c50f8ffce4dda7b5f502d5faa491aa9c316ca89b75735b5923bdf7be5",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_v075_interactions.py",
+      "group": 3,
+      "sha256": "de6bbf487c28642df6104d9211d2d1e319a48fffa905df702e7d6541ddca86ae",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_v076_features.py",
+      "group": 3,
+      "sha256": "82c890c044b88da1987e849e225c8c19c4659c55ad2b45d9bf1a093945821aa9",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_v077_export_alignment.py",
+      "group": 3,
+      "sha256": "b65acc8901dcc276bf0ea2b9cedd23d1ff343875dbc6cf94f69c4d6c69eafc0c",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_v078_native_pdf.py",
+      "group": 3,
+      "sha256": "5593b9cf5afee7853974fb1435959d5ad4a97e577e4e8bbbeb18e1392657e436",
+      "decision": "K1",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.1"
+    },
+    {
+      "file": "test_crash_log_v0910.py",
+      "group": 3,
+      "sha256": "da574b98b6d1b9a74c3c9e82bb01950928c7d12d8ec40d65882965e1691f9828",
+      "decision": "D2",
+      "spec": "_handoff/S5_2_LEAF_REFERENCE_SPEC_zh_TW.md 9.3"
+    },
+    {
+      "file": "test_vs01_markers.py",
+      "group": 2,
+      "sha256": "6a66313ba0f2c68fe27e7ca9913fb05d1a38672cadf36a20625fa0800703e6d6",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    },
+    {
+      "file": "test_app_store_v0912.py",
+      "group": 3,
+      "sha256": "af98004315e3af716ea533bf39650888ba1c9359b5c989286ac189d3765c88b6",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_sync_v0912.py",
+      "group": 3,
+      "sha256": "7b3ac67dd25e60e2ced61897fcd9be38363938f7289eb746d288763d4bfd30b1",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_notes_bridge_v0914.py",
+      "group": 3,
+      "sha256": "93fd243d77aa621f049610a49fa6ce39bd139dde6b5044f9933cf105ef9f47ff",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_notes_handoff_v0100.py",
+      "group": 3,
+      "sha256": "fcb4fc518c5496c70b913ef7510614514e64f81d775ed79973d04f110891a6db",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_modes_v096.py",
+      "group": 3,
+      "sha256": "46171cc50b570d5cbcefcc40b67b1ee260178b161b2fc3d6c3fc405cc6db76f3",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_layout_m5.py",
+      "group": 3,
+      "sha256": "1bd4fba3e1d5ec71825096f08f03fa619eea42ff95637de46fe0fd2753bafa1a",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_integration_v093.py",
+      "group": 3,
+      "sha256": "38f5ae38aee30a59ace5815e9650dbe77092cd508034d3823741a4e5cc9f8946",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_pdfstudio_m4_v0100.py",
+      "group": 3,
+      "sha256": "154d21903179d6fd91a68cdb4457f649e575aa65e9986306a9a004ae346389b6",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_pdfstudio_setup_v096.py",
+      "group": 3,
+      "sha256": "d061a4d5d5c15ca4ee76cc75498471fbd2d3c822cfd60a403601ba35fd361e98",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_smart_ink_rev2.py",
+      "group": 3,
+      "sha256": "f38f1707a0f71006a44e623fc510f733cf76663f86c0e74ce05790b83493ade7",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_smart_ink_rev4.py",
+      "group": 3,
+      "sha256": "439d400cbfd9478b5b83b5992ec44b6433b76e3906eff2ec67c8ba46cbe2613b",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_rev7_reference_snap.py",
+      "group": 3,
+      "sha256": "1c6f3e1fa0184a6510d62d8386162ee6f7054e40ca5b7d27c1c4f0222c92b720",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_rev4_strokes.py",
+      "group": 3,
+      "sha256": "f312af4a9a5b535f42ba28a324bd8862a59cb255495976315229597510eea7d6",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_glyphsense_gs04.py",
+      "group": 3,
+      "sha256": "ca4d9cd84e58c21a96ee1f7cfab4c7ed648eae097be31deffdfe99a88febeffc",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_glyphsense_v799.py",
+      "group": 3,
+      "sha256": "4fc42ad031de1b43b4416f88fa34c94ba80d97f3fe60e0a5e011823dad5cdc72",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_glyphsense_v7910.py",
+      "group": 3,
+      "sha256": "c39823c6ce3a9db24a39abaa6a014d7bc767a42925240403daad0f1abc945d8f",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_handwriting_rev9.py",
+      "group": 3,
+      "sha256": "7a5f617ed1500a78a72d0872cecbdf539a50f7c5f2c590ef62aa7e08ae86e7c8",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_rev10_recognition.py",
+      "group": 3,
+      "sha256": "24141ef6cba564713e88a59e108bd6cf18b4d8267ffb6025078d59b7a2ab23d4",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_dialog_layout_v093.py",
+      "group": 3,
+      "sha256": "a592e93bb190aa36d25066439d748daa80c1a33dbf039d2703dee87af001a72d",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_smart_ink_rev1.py",
+      "group": 3,
+      "sha256": "cfeecc8103973018e47760d4f8dd87888016f40c891a775f2260823c11e895fd",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_rev5_shape_geometry.py",
+      "group": 3,
+      "sha256": "c79c3c4b2765041be35dc775d7724e622097f67ffb4e9c170cf2c29fad487b49",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_rev6_regressions.py",
+      "group": 3,
+      "sha256": "7a4de8a1b919dabb138d9346717d9aad50dc92e314b898eb7a1140f66a4a061b",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_smart_ink_group_rev3.py",
+      "group": 3,
+      "sha256": "7127d411951ebf624c6f1ff897602f1d839726463e7746275caa077b275147b1",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_smart_ink_group_rev8.py",
+      "group": 3,
+      "sha256": "b34243ffd5ddfc9b9090951182c19f77462d76306fbd2ab7763b5ed9bd4234b7",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_formula_ai_rev6.py",
+      "group": 3,
+      "sha256": "9f21664bde17904dafbb1c64c3e9da90d7cbaa1fb80172fe126f5f192186ffe5",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_rev4_formula_review.py",
+      "group": 3,
+      "sha256": "44179261c875d2bf853ce3e86b7fccacfd5a5183fe10c1438cddaba30c7dd88f",
+      "map": "_handoff/S5_2C2_GROUP3_MAP.json"
+    },
+    {
+      "file": "test_gui_stall_v0916.py",
+      "group": 2,
+      "sha256": "5b4e373d5f0222c0e480bc68c36c6de766e1e36823a42334d1516bab0012f278",
+      "map": "_handoff/S5_2B_GROUP2_MAP.json"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.83q (spec _handoff/S6_83q_UPDATE_INSTALL_SPEC_zh_TW.md, Q1-Q12 all A, the user 2026-12-27): LeafUpdate.exe swaps the
+       program folder while Leaf Studio is closed (Q3 A) and goes back to the previous version (U6 A). No NuGet package and no
+       project reference: Leaf copies it (exe, dll, runtimeconfig) out of the program folder before starting it. Its window and
+       questions are Windows' own (user32). It never opens the person's data folders: only the program folder, the folders
+       beside it (.new, .previous, .swap) and Leaf's own updates folder. App layer, open source. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>LeafUpdate</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Update</RootNamespace>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

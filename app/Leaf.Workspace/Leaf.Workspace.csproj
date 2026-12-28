@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.9 (spec _handoff/S6_9_WORKSPACE_UI_SPEC_zh_TW.md, W1-W9 A): the layer between the 專案 page and the Leaf core
+       (V5.5 section 13: the user interface never touches the database). Queries and commands for the project tree,
+       the project folders, sources and artifacts, block notes, tasks, workflow runs and handoffs, all as the one local
+       person (W3 A). No user interface library, no network, no process of its own. App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Workspace</AssemblyName>
+    <RootNamespace>Leaf.Workspace</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Agents\Leaf.Agents.csproj" />
+    <ProjectReference Include="..\Leaf.Tools\Leaf.Tools.csproj" />
+    <ProjectReference Include="..\Leaf.Search\Leaf.Search.csproj" />
+    <ProjectReference Include="..\Leaf.Blocks\Leaf.Blocks.csproj" />
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Leaf.Workspace.Tests" />
+  </ItemGroup>
+</Project>

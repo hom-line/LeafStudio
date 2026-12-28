@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.60 (F1 A): from Leaf Stem v5.4.0's Orchestrator only the search, the workspace files and the diff. The
+       namespaces stay LeafStem.Orchestrator.*. HumanWorkspaceFileService is the one way to a person's own file (F3 A). -->
+  <PropertyGroup>
+    <AssemblyName>LeafStem.Workspace</AssemblyName>
+    <RootNamespace>LeafStem.Orchestrator</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LeafStem.Core\LeafStem.Core.csproj" />
+    <ProjectReference Include="..\LeafStem.Engine\LeafStem.Engine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LeafStem.Tests" />
+  </ItemGroup>
+</Project>

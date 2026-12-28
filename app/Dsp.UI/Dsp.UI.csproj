@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.0: the shell's Avalonia screens (navigation, home, mode pages, settings) and the notes page
+       (Notes.UI, embedded). No desktop-only API here. -->
+  <PropertyGroup>
+    <AssemblyName>DuplexScanPDF.Shell.UI</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>DuplexScanPDF.Shell.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <!-- S4.8a: JPEG/PNG in and out (Restore/ImageIo). The same SkiaSharp that Avalonia.Skia 12.1.4 already brings
+         (in the local package cache; nothing downloaded), so only one version is ever shipped. -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <!-- S6.16 (the user agreed, 2026-12-02): SVG blocks are drawn with Svg.Skia (MIT; Svg.Custom is MS-PL). 4.9.1 is the
+         last version on SkiaSharp 3.119 (the one Avalonia 12.1.4 ships); 5.x needs SkiaSharp 4 and a newer Avalonia. -->
+    <PackageReference Include="Svg.Skia" Version="4.9.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.Core\Dsp.Core.csproj" />
+    <ProjectReference Include="..\Leaf.Design\Leaf.Design.csproj" />
+    <!-- S6.61: 工作台 -->
+    <ProjectReference Include="..\LeafStem.UI\LeafStem.UI.csproj" />
+    <ProjectReference Include="..\Dsp.Imaging\Dsp.Imaging.csproj" />
+    <ProjectReference Include="..\Dsp.Collection\Dsp.Collection.csproj" />
+    <ProjectReference Include="..\Dsp.Translate\Dsp.Translate.csproj" />
+    <ProjectReference Include="..\..\notes\Notes.UI\Notes.UI.csproj" />
+    <!-- S5.1d (D1 A): the background-removal worker exe is copied next to every app that uses the Restore page. -->
+    <ProjectReference Include="..\Dsp.BgWorker\Dsp.BgWorker.csproj" />
+    <!-- S6.83q (Q3 A): LeafUpdate.exe, copied next to Leaf Studio.exe; Leaf copies it out of the program folder before it runs. -->
+    <ProjectReference Include="..\LeafUpdate\LeafUpdate.csproj" />
+    <ProjectReference Include="..\Leaf.Workspace\Leaf.Workspace.csproj" />
+    <ProjectReference Include="..\Leaf.Worker\Leaf.Worker.csproj" />
+    <ProjectReference Include="..\Leaf.Bridge\Leaf.Bridge.csproj" />
+    <ProjectReference Include="..\Leaf.AiLink\Leaf.AiLink.csproj" />
+    <ProjectReference Include="..\Leaf.Tools.Engine\Leaf.Tools.Engine.csproj" />
+    <ProjectReference Include="..\Leaf.Tools.Ocr\Leaf.Tools.Ocr.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- S6.65: the models Leaf Studio knows -->
+    <EmbeddedResource Include="HomeChat\models.json" LogicalName="Leaf.models.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Imaging.Tests" />
+  </ItemGroup>
+</Project>

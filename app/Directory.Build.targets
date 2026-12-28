@@ -1,0 +1,16 @@
+<Project>
+  <!-- No network (CLAUDE.md rule 8): same empty AvaloniaStats target as the notes centre. -->
+  <Import Project="..\notes\Directory.Build.targets" />
+
+  <!-- S6.9: the Leaf core (Leaf.Contracts ... Leaf.Workspace) has the root namespace "Leaf", which would hide the design
+       library's own Leaf class in the older projects (Dsp.*, Shell.*, the tests that use them). There the core
+       assemblies get the extern alias "leafcore": only a file that says "extern alias leafcore;" sees them. The core's
+       own projects and Leaf.Design are left alone. -->
+  <Target Name="LeafCoreExternAlias" AfterTargets="ResolveAssemblyReferences" BeforeTargets="CoreCompile"
+          Condition="!$(MSBuildProjectName.StartsWith('Leaf.'))">
+    <ItemGroup>
+      <ReferencePath Update="@(ReferencePath)" Aliases="leafcore"
+                     Condition="$([System.String]::new('%(Filename)').StartsWith('Leaf.')) And '%(Filename)' != 'Leaf.Design'" />
+    </ItemGroup>
+  </Target>
+</Project>

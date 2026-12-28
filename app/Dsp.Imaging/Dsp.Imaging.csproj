@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.8a (D65, S4_8A_RESTORE_SPEC R-D1 A): the restore mode's image algorithms - document detection, perspective
+       correction, lighting repair, EXIF orientation - in plain .NET (no NuGet package, no UI framework), so the
+       mobile apps can use them later and stage 5 has nothing to port. App layer, open source (D17). -->
+  <PropertyGroup>
+    <AssemblyName>DuplexScanPDF.Imaging</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Imaging</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <!-- S5.1a (A1 A, A3 A): TIFF decoding for image-load. BitMiracle.LibTiff.NET 2.4.660, pure C#, netstandard2.0,
+       no dependencies. -->
+  <ItemGroup>
+    <PackageReference Include="BitMiracle.LibTiff.NET" Version="2.4.660" />
+    <!-- S5.1a (user, 2026-11-26: A): PNG / JPEG reading for enhance. The version Dsp.UI and Dsp.Collection
+         already use (no new download). -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Imaging.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+  </ItemGroup>
+</Project>

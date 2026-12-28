@@ -1,0 +1,43 @@
+{
+ "schema": "dsp.suite-components/1",
+ "note": "Not public: this component is not in the public repository. The test suite marks the sections that need it NOT_RUN. This file also marks the repository root.",
+ "tk_reference": {
+  "note": "Not public: this component is not in the public repository. The test suite marks the sections that need it NOT_RUN. This file also marks the repository root.",
+  "source": "C:\\not-public\\tk_reference"
+ },
+ "engine_fixtures": {
+  "note": "Not public: this component is not in the public repository. The test suite marks the sections that need it NOT_RUN. This file also marks the repository root.",
+  "path": "C:\\not-public\\engine_fixtures"
+ },
+ "test_notes": {
+  "root": "C:\\not-public\\test_notes",
+  "unit_projects": [
+   "TestNotes.DocumentCore.HandoffTests",
+   "TestNotes.DocumentCore.R5JTests",
+   "TestNotes.DocumentCore.R5ITests",
+   "TestNotes.DocumentCore.R5HTests",
+   "TestNotes.DocumentCore.R5GTests"
+  ],
+  "note": "Not public: this component is not in the public repository. The test suite marks the sections that need it NOT_RUN. This file also marks the repository root."
+ },
+ "engine": {
+  "note": "Not public: this component is not in the public repository. The test suite marks the sections that need it NOT_RUN. This file also marks the repository root.",
+  "source": "C:\\not-public\\engine"
+ },
+ "pdfstudio": {
+  "source": "C:\\not-public\\pdfstudio",
+  "candidate_worker": "C:\\not-public\\pdfstudio\\candidate_worker",
+  "modes": [
+   "--quick",
+   "--annotations",
+   "--forms",
+   "--reviews",
+   "--security-wp4b"
+  ],
+  "missing_fixtures": {
+   "note": "Not public: this component is not in the public repository. The test suite marks the sections that need it NOT_RUN. This file also marks the repository root.",
+   "tests/decor-fixtures": "C:\\not-public\\pdfstudio\\decor-fixtures"
+  },
+  "note": "Not public: this component is not in the public repository. The test suite marks the sections that need it NOT_RUN. This file also marks the repository root."
+ }
+}

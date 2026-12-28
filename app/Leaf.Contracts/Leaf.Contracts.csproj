@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.1 (spec _handoff/S6_1_CONTRACTS_SPEC_zh_TW.md, X1-X9 A): the shared contracts of the V5.5 plan's F1.
+       IDs, actor / project context, error codes, results, task states, the tool record and the handoff packet.
+       No project reference and no NuGet package (X3 A); no user interface, no file writes, no network.
+       Nothing in Leaf uses it yet (X1 A). App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Contracts</AssemblyName>
+    <RootNamespace>Leaf.Contracts</RootNamespace>
+  </PropertyGroup>
+</Project>

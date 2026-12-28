@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.4 (spec _handoff/S6_4_TASK_CORE_SPEC_zh_TW.md, Q1-Q9 A): the task core of the V5.5 plan's F4. Tasks, steps,
+       attempts, leases, an append-only event journal, approvals, an outbox and a scheduler, in the project registry's
+       database (schema version 3, Leaf.Registry\Schema.cs). It writes no files: outputs and checkpoints are artifacts
+       (Leaf.Artifacts). No user interface, no network, no background service, and nothing in Leaf uses it yet (Q1 A).
+       App layer, open source. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Tasks</AssemblyName>
+    <RootNamespace>Leaf.Tasks</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Leaf.Tasks.Tests" />
+  </ItemGroup>
+</Project>

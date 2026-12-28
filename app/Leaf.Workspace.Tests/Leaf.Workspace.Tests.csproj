@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.9 WS1-WS12 (spec _handoff/S6_9_WORKSPACE_UI_SPEC_zh_TW.md 4.3): opening the database, the project tree,
+       isolation, the file list, registering sources, opening artifacts, the task list and its actions, workflow runs
+       and handoffs, the read-only lists, timings on synthetic data, and a source scan. A small console runner like
+       Leaf.Agents.Tests. Every database and folder is in a new temporary folder; no user data, no network. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Leaf.Workspace.Tests</AssemblyName>
+    <RootNamespace>Leaf.Workspace.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Workspace\Leaf.Workspace.csproj" />
+    <ProjectReference Include="..\Leaf.Agents\Leaf.Agents.csproj" />
+    <ProjectReference Include="..\Leaf.Tools\Leaf.Tools.csproj" />
+    <ProjectReference Include="..\Leaf.Search\Leaf.Search.csproj" />
+    <ProjectReference Include="..\Leaf.Blocks\Leaf.Blocks.csproj" />
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+</Project>

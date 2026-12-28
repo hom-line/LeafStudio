@@ -1,0 +1,209 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DuplexScanPDF.Notes.UI.ViewModels"
+             xmlns:c="using:DuplexScanPDF.Notes.UI.Controls"
+             x:Class="DuplexScanPDF.Notes.UI.Views.NoteDetailView"
+             x:DataType="vm:NoteDetailViewModel"
+             x:Name="DetailRoot"
+             Background="{DynamicResource NcPage}">
+  <Grid RowDefinitions="Auto,*">
+    <Border x:Name="DetailHeader" Background="{DynamicResource NcPage}" Padding="14,8,14,4">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Panel x:Name="DetailBackHost" />
+        <Border x:Name="DetailTools" Grid.Column="2" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="20" Padding="4">
+          <StackPanel x:Name="DetailToolsHost" Orientation="Horizontal" Spacing="4" />
+        </Border>
+        <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+          <TextBlock x:Name="DetailTitle" Text="{Binding Title}" FontSize="{DynamicResource LeafFont20}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="muted" Text="{Binding InfoText}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="1" Padding="16,8,16,24">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" x:Name="DetailBody">
+        <StackPanel Spacing="6" MaxWidth="760" HorizontalAlignment="Left">
+          <Border Background="{DynamicResource NcAccentSoft}" CornerRadius="8" Padding="10,6">
+            <TextBlock Text="{Binding ReadOnlyNote}" FontSize="{DynamicResource LeafFont12}" TextWrapping="Wrap" Foreground="{DynamicResource NcAccent}" />
+          </Border>
+          <TextBlock x:Name="DetailNotice" Text="{Binding Notice}" IsVisible="{Binding HasNotice}" TextWrapping="Wrap" Foreground="{DynamicResource NcAccent}" />
+          <Border IsVisible="{Binding HasPendingCreate}" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding PendingCreateText}" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button x:Name="CreatePendingButton" Classes="primary" Content="{Binding T[detail.create]}" Command="{Binding CreatePendingCommand}" />
+                <Button Content="{Binding T[detail.no_thanks]}" Command="{Binding CancelPendingCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <!-- N3 edit mode: title + each page's continuous text -->
+          <StackPanel x:Name="EditPanel" IsVisible="{Binding IsEditing}" Spacing="8">
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsEditLoading}" Width="120" HorizontalAlignment="Left" />
+            <TextBlock Classes="section" Margin="0" Text="{Binding T[detail.title]}" />
+            <TextBox x:Name="EditTitleBox" Text="{Binding EditTitle}" FontSize="{DynamicResource LeafFont16}" MaxLength="100" />
+            <TextBlock x:Name="EditMessageText" Text="{Binding EditMessage}" IsVisible="{Binding HasEditMessage}" TextWrapping="Wrap" Foreground="{DynamicResource NcWarn}" />
+            <ItemsControl x:Name="EditPagesList" ItemsSource="{Binding EditPages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:EditPageViewModel">
+                  <StackPanel Margin="0,6" Spacing="4">
+                    <TextBlock Classes="section" Margin="0" Text="{Binding Heading}" />
+                    <!-- S6.83k (K5 A): the text pieces and code boxes of the page (only the page itself when it has no ```) -->
+                    <ItemsControl ItemsSource="{Binding Segments}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.DataTemplates>
+                        <DataTemplate DataType="vm:CodeSegmentViewModel"><c:CodeSegmentHost /></DataTemplate>
+                        <DataTemplate DataType="vm:EditPageViewModel">
+                  <StackPanel Spacing="4">
+                    <c:WikiLinkTextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="360"
+                                       FontSize="{DynamicResource LeafFont14}" PlaceholderText="{Binding T[detail.page.placeholder]}" />
+                    <Border IsVisible="{Binding IsCompletionOpen}" Background="{DynamicResource NcBar}" BorderBrush="{DynamicResource NcBorder}"
+                            BorderThickness="1" CornerRadius="6" Padding="4" MaxHeight="280">
+                      <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Suggestions}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CompletionItem">
+                              <Button Classes="pdfrow" Classes.selected="{Binding IsSelected}" Background="Transparent" HorizontalAlignment="Stretch"
+                                      HorizontalContentAlignment="Left" Padding="6,4" Focusable="False"
+                                      Command="{Binding $parent[ItemsControl].((vm:EditPageViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}">
+                                <StackPanel>
+                                  <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                  <TextBlock Classes="muted" Text="{Binding Hint}" IsVisible="{Binding HasHint}" />
+                                </StackPanel>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </Border>
+                  </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <TextBlock x:Name="DetailProblem" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" Foreground="{DynamicResource NcWarn}" TextWrapping="Wrap" FontSize="{DynamicResource LeafFont15}" Margin="0,12" />
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding Loading}" Width="120" HorizontalAlignment="Left" />
+          <ItemsControl ItemsSource="{Binding Pages}" IsVisible="{Binding IsViewing}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DetailPage">
+                <StackPanel Margin="0,10" Spacing="6">
+                  <TextBlock Classes="section" Margin="0" Text="{Binding Heading}" />
+                  <c:NotePagePreview Preview="{Binding Preview}" Width="320" Height="{Binding AspectHeight}" HorizontalAlignment="Left" />
+                  <!-- S6.83k (K3, K4 A): code boxes coloured -->
+                  <c:FlowTextView Text="{Binding FlowText}" IsVisible="{Binding HasFlowText}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- LN1: a Markdown note, read only: tags, frontmatter properties and the text -->
+          <StackPanel x:Name="MdPanel" IsVisible="{Binding IsMarkdown}" Spacing="6" Margin="0,10">
+            <TextBlock x:Name="MdTags" Classes="muted" Text="{Binding MdTagsText}" IsVisible="{Binding HasMdTags}" TextWrapping="Wrap" />
+            <TextBlock Classes="section" Margin="0" Text="{Binding MdPropertiesHeading}" IsVisible="{Binding HasMdProperties}" />
+            <ItemsControl x:Name="MdPropertiesList" ItemsSource="{Binding MdProperties}" IsVisible="{Binding HasMdProperties}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource LeafFont13}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <c:FlowTextView x:Name="MdBodyView" Text="{Binding MdBody}" IsVisible="{Binding HasMdBody}" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="{Binding PathText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+        </StackPanel>
+        <Border x:Name="SidePanel" Grid.Column="1" Width="260" Margin="24,0,0,0" Background="{DynamicResource NcCard}"
+                BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="16" Padding="12">
+          <StackPanel Spacing="4">
+          <TextBlock Classes="section" Text="{Binding BacklinksHeading}" />
+          <TextBlock Classes="muted" Text="{Binding T[detail.backlinks.empty]}" IsVisible="{Binding !HasBacklinks}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Backlinks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LinkItem">
+                <Button Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="6"
+                        Command="{Binding #DetailRoot.((vm:NoteDetailViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding}">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Display}" FontWeight="SemiBold" Foreground="{DynamicResource NcAccent}" />
+                    <TextBlock Classes="muted" Text="{Binding Context}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="section" Text="{Binding OutLinksHeading}" />
+          <TextBlock Classes="muted" Text="{Binding T[detail.outlinks.empty]}" IsVisible="{Binding !HasOutLinks}" />
+          <ItemsControl ItemsSource="{Binding OutLinks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LinkItem">
+                <Button Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="6" IsEnabled="{Binding CanClick}" ToolTip.Tip="{Binding Tip}"
+                        Command="{Binding #DetailRoot.((vm:NoteDetailViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding}">
+                  <TextBlock Text="{Binding Display}" Foreground="{DynamicResource NcAccent}" TextWrapping="Wrap"
+                             Classes.unresolved="{Binding IsUnresolved}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- LN1: 未連結提及, found when asked -->
+          <TextBlock Classes="section" Text="{Binding MentionsHeading}" IsVisible="{Binding CanFindMentions}" />
+          <TextBlock Classes="muted" Text="{Binding MentionsHint}" IsVisible="{Binding ShowMentionsHint}" TextWrapping="Wrap" />
+          <Button x:Name="FindMentionsButton" Content="{Binding T[detail.mentions.find]}" Command="{Binding FindMentionsCommand}" IsVisible="{Binding CanFindMentions}" HorizontalAlignment="Left" />
+          <TextBlock Classes="muted" Text="{Binding T[detail.mentions.empty]}" IsVisible="{Binding HasNoMentions}" TextWrapping="Wrap" />
+          <ItemsControl x:Name="MentionsList" ItemsSource="{Binding Mentions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LinkItem">
+                <Button Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="6"
+                        Command="{Binding #DetailRoot.((vm:NoteDetailViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding}">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Display}" FontWeight="SemiBold" Foreground="{DynamicResource NcAccent}" />
+                    <TextBlock Classes="muted" Text="{Binding Context}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </ScrollViewer>
+    <Border Grid.RowSpan="2" IsVisible="{Binding IsRenameOpen}" Background="#66000000">
+      <Border x:Name="RenameDialog" DataContext="{Binding Rename}" x:DataType="vm:RenameDialogViewModel" Background="{DynamicResource NcCard}"
+              BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="16" Padding="16" MaxWidth="520" Margin="16"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding Heading}" FontSize="{DynamicResource LeafFont18}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Explain}" TextWrapping="Wrap" />
+          <ScrollViewer MaxHeight="220">
+            <ItemsControl ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RenameRow">
+                  <TextBlock Text="{Binding Display}" ToolTip.Tip="{Binding Path}" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <TextBlock x:Name="RenameMessage" Text="{Binding Message}" TextWrapping="Wrap" Classes="muted" />
+          <ProgressBar Minimum="0" Maximum="{Binding ProgressMax}" Value="{Binding Progress}" IsVisible="{Binding IsBusy}" Height="6" />
+          <ItemsControl ItemsSource="{Binding ResultLines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <WrapPanel IsVisible="{Binding IsAsking}">
+            <Button x:Name="RenameAllButton" Classes="primary" Content="{Binding T[detail.rename.all]}" Command="{Binding AllCommand}" Margin="0,0,6,6" />
+            <Button x:Name="RenameOnlyThisButton" Content="{Binding T[detail.rename.only_this]}" Command="{Binding OnlyThisCommand}" Margin="0,0,6,6" />
+            <Button Content="{Binding T[detail.cancel]}" Command="{Binding CancelCommand}" Margin="0,0,6,6" />
+          </WrapPanel>
+          <WrapPanel IsVisible="{Binding IsDone}">
+            <Button x:Name="RenameRestoreButton" Content="{Binding T[detail.rename.restore]}" Command="{Binding RestoreCommand}" Margin="0,0,6,6" />
+            <Button x:Name="RenameCloseButton" Classes="primary" Content="{Binding T[detail.close]}" Command="{Binding CloseCommand}" Margin="0,0,6,6" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

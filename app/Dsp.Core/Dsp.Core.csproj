@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.0: shell services without UI: the algorithm service host (Python worker, protocol 2), shell settings,
+       the five modes and the shell's own texts. No NuGet package. -->
+  <PropertyGroup>
+    <AssemblyName>DuplexScanPDF.Dsp.Core</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Dsp</RootNamespace>
+  </PropertyGroup>
+  <!-- S5.1a (user, 2026-11-26: A): AlgoOps.Enhance / ImageLoad run the C# versions in Dsp.Imaging. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.Imaging\Dsp.Imaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.UI" />
+    <!-- S6.7 (P5 A): the OCR adapter of the tool bus calls NativeOcr with an explicit tesseract.exe. -->
+    <InternalsVisibleTo Include="Leaf.Tools.Ocr" />
+    <InternalsVisibleTo Include="Leaf.Tools.Tests" />
+    <!-- S6.60 (F2 A): Leaf Stem's one process runner uses WorkerJob. -->
+    <InternalsVisibleTo Include="LeafStem.Engine" />
+  </ItemGroup>
+  <!-- S5.1e2: GlyphSense templates (dumped from the Python modules by tools/s51e2_glyph_data.py). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Handwriting\GlyphTemplates.json" LogicalName="Leaf.Handwriting.GlyphTemplates.json" />
+    <EmbeddedResource Include="HandwritingTranslations.json" LogicalName="Leaf.HandwritingTranslations.json" />
+  </ItemGroup>
+  <!-- S6.58 (L1-L7 A): the interface languages other than zh-TW and English, one file each. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Languages\*.json" LogicalName="Leaf.Languages.%(Filename).json" />
+  </ItemGroup>
+</Project>

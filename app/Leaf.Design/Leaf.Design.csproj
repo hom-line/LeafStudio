@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S4.10 R5 (D135): the Leaf design language shared by the shell (Dsp.UI) and the notes centre (Notes.UI):
+       colours, glyphs, Leaf buttons and segments, the action rail, animated state icons, interface preferences.
+       Moved here from app/Dsp.UI/Design without changes; the namespace stays DuplexScanPDF.Shell.UI.Design. -->
+  <PropertyGroup>
+    <AssemblyName>DuplexScanPDF.Leaf.Design</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Shell.UI.Design</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <!-- S6.83k (K1 A): the workbench's text editor (already used there, G1 A), for code boxes in notes and project notes -->
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dsp.Core\Dsp.Core.csproj" />
+    <ProjectReference Include="..\Leaf.Syntax\Leaf.Syntax.csproj" />          <!-- S6.83k (K1 A) -->
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.UI" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Notes.UI" />
+    <InternalsVisibleTo Include="LeafStem.UI" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Shell.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Imaging.Tests" />
+    <InternalsVisibleTo Include="DuplexScanPDF.Notes.UI.Tests" />
+  </ItemGroup>
+</Project>

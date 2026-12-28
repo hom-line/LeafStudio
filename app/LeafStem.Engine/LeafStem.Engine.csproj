@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.60 (F1 A): Leaf Stem v5.4.0's engine services for the later workbench: code reading, language servers, Git,
+       terminal, Python, tests, sandbox, history and the file readers. Every program is started by StemProcess (F2 A).
+       No user interface, no package, no network. Dsp.Core: only its WorkerJob (Windows Job Object). -->
+  <PropertyGroup>
+    <AssemblyName>LeafStem.Engine</AssemblyName>
+    <RootNamespace>LeafStem.Engine</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LeafStem.Core\LeafStem.Core.csproj" />
+    <ProjectReference Include="..\Dsp.Core\Dsp.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LeafStem.Workspace" />
+    <InternalsVisibleTo Include="LeafStem.Tests" />
+  </ItemGroup>
+</Project>

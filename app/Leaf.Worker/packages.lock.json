@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "leaf.agents": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )",
+          "Leaf.Search": "[1.0.0, )",
+          "Leaf.Tasks": "[1.0.0, )",
+          "Leaf.Tools": "[1.0.0, )"
+        }
+      },
+      "leaf.artifacts": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )"
+        }
+      },
+      "leaf.blocks": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )",
+          "Leaf.Tasks": "[1.0.0, )"
+        }
+      },
+      "leaf.contracts": {
+        "type": "Project"
+      },
+      "leaf.registry": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Contracts": "[1.0.0, )"
+        }
+      },
+      "leaf.search": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Blocks": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )",
+          "Leaf.Tasks": "[1.0.0, )"
+        }
+      },
+      "leaf.tasks": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )"
+        }
+      },
+      "leaf.tools": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Blocks": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )",
+          "Leaf.Search": "[1.0.0, )",
+          "Leaf.Tasks": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

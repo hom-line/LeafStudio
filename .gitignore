@@ -1,0 +1,15 @@
+__pycache__/
+bin/
+obj/
+test_reports/
+build/
+dist/
+evidence/
+_to_delete/
+.vs/
+TestResults/
+
+# engine binaries (D18, hashes in engine/engine.lock.json) and the background model (hashes in BgModel.cs)
+engine/bin/
+/models/
+tmp/

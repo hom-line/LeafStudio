@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "BitMiracle.LibTiff.NET": {
+        "type": "Transitive",
+        "resolved": "2.4.660",
+        "contentHash": "Drd0fDFVrR3v19IJtqiDVnjgcVZoGlzFw/CYni1OQ5/xVYvjPNp18E9eu+dH/RmpIUw6Pn/JhE/H+Yc3kHI89A=="
+      },
+      "SkiaSharp": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "53NOSUZ1Us+91Sm0uCkIivh/k7jOowRErZT2sIWwPFN9mLUvdxnE6rS4sWo4255+Rd2MWUSF+j0NMZHD6Cke+Q==",
+        "dependencies": {
+          "SkiaSharp.NativeAssets.Win32": "3.119.4",
+          "SkiaSharp.NativeAssets.macOS": "3.119.4"
+        }
+      },
+      "SkiaSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "fgBOWEqbY012x7gMfJU4ezgz6dfhJb30Z6YdW35h85Zoe39+a8YNbAAwL29ihPfWoppg5AjvyKNzD1oCvlqWwA=="
+      },
+      "SkiaSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
+      },
+      "DuplexScanPDF.Dsp.Core": {
+        "type": "Project",
+        "dependencies": {
+          "DuplexScanPDF.Imaging": "[1.0.0, )"
+        }
+      },
+      "DuplexScanPDF.Imaging": {
+        "type": "Project",
+        "dependencies": {
+          "BitMiracle.LibTiff.NET": "[2.4.660, )",
+          "SkiaSharp": "[3.119.4, )"
+        }
+      },
+      "leaf.artifacts": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )"
+        }
+      },
+      "leaf.blocks": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )",
+          "Leaf.Tasks": "[1.0.0, )"
+        }
+      },
+      "leaf.contracts": {
+        "type": "Project"
+      },
+      "leaf.registry": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Contracts": "[1.0.0, )"
+        }
+      },
+      "leaf.search": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Blocks": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )",
+          "Leaf.Tasks": "[1.0.0, )"
+        }
+      },
+      "leaf.tasks": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )"
+        }
+      },
+      "leaf.tools": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Artifacts": "[1.0.0, )",
+          "Leaf.Blocks": "[1.0.0, )",
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )",
+          "Leaf.Search": "[1.0.0, )",
+          "Leaf.Tasks": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

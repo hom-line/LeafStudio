@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "leaf.artifacts": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Contracts": "[1.0.0, )",
+          "Leaf.Registry": "[1.0.0, )"
+        }
+      },
+      "leaf.contracts": {
+        "type": "Project"
+      },
+      "leaf.registry": {
+        "type": "Project",
+        "dependencies": {
+          "Leaf.Contracts": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

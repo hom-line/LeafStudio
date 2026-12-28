@@ -1,0 +1,181 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DuplexScanPDF.Notes.UI.ViewModels"
+             xmlns:c="using:DuplexScanPDF.Notes.UI.Controls"
+             xmlns:v="using:DuplexScanPDF.Notes.UI.Views"
+             xmlns:leaf="using:DuplexScanPDF.Shell.UI.Design"
+             x:Class="DuplexScanPDF.Notes.UI.Views.MainView"
+             x:DataType="vm:AllNotesViewModel"
+             x:Name="Root"
+             FontFamily="Microsoft JhengHei UI, Microsoft JhengHei, PingFang TC, Noto Sans CJK TC, sans-serif"
+             Background="{DynamicResource NcPage}"
+             Foreground="{DynamicResource NcText}">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+        <Grid x:Name="NotesHeader" Grid.Row="0" ColumnDefinitions="Auto,Auto,Auto,Auto,*" Margin="14,8,14,4" ColumnSpacing="10">
+          <TextBlock x:Name="NotesTitle" Text="{Binding Heading}" FontSize="{DynamicResource LeafFont22}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Border Background="{DynamicResource NcAccentSoft}" CornerRadius="11" Padding="8,2" VerticalAlignment="Center">
+              <TextBlock x:Name="CountLabel" Text="{Binding CountText}" Foreground="{DynamicResource NcAccent}" FontSize="{DynamicResource LeafFont13}" />
+            </Border>
+            <ProgressBar IsIndeterminate="True" Width="50" IsVisible="{Binding IsLoading}" IsHitTestVisible="False" />
+          </StackPanel>
+          <StackPanel x:Name="ImportPdfHost" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" />
+          <Panel x:Name="SearchToggleHost" Grid.Column="3" VerticalAlignment="Center" />
+          <Panel x:Name="ViewPillsHost" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- search -->
+        <Border x:Name="SearchRow" Grid.Row="1" Padding="14,4,14,0" Height="0" ClipToBounds="True" IsVisible="{Binding IsSearchOpen}">
+          <TextBox x:Name="SearchBox" Text="{Binding SearchText, Mode=TwoWay}" PlaceholderText="{Binding T[notes.search.placeholder]}"
+                   CornerRadius="18" Padding="14,6" KeyDown="SearchBox_KeyDown" />
+        </Border>
+
+        <!-- filters + status -->
+        <Grid Grid.Row="2" RowDefinitions="Auto,Auto,Auto,Auto" Margin="14,4,14,2" IsVisible="{Binding IsGridOpen}">
+          <StackPanel x:Name="NewNoteHost" Spacing="4" Margin="0,2,0,8" IsVisible="{Binding IsNewOpen}" />
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ToggleButton x:Name="FilterAll" Classes="chip" Content="{Binding T[notes.filter.all]}" IsChecked="{Binding FilterAll, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="All" />
+              <ToggleButton x:Name="FilterHandwritten" Classes="chip" Content="{Binding T[notes.filter.handwritten]}" IsVisible="{Binding HasProjectNotes}" IsChecked="{Binding FilterHandwritten, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="Handwritten" />
+              <ToggleButton x:Name="FilterDocument" Classes="chip" Content="{Binding T[notes.filter.document]}" IsVisible="{Binding HasProjectNotes}" IsChecked="{Binding FilterDocument, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="Document" />
+              <ToggleButton x:Name="FilterRecording" Classes="chip" IsChecked="{Binding FilterRecording, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="Recording">
+                <StackPanel Orientation="Horizontal" Spacing="5"><Panel x:Name="RecordingFilterIconHost" Width="16" Height="16" /><TextBlock Text="{Binding T[notes.filter.recording]}" /></StackPanel>
+              </ToggleButton>
+              <ToggleButton x:Name="FilterPdf" Classes="chip" Content="{Binding T[notes.filter.pdf]}" IsChecked="{Binding FilterPdf, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="Pdf" />
+              <ToggleButton x:Name="FilterRecent" Classes="chip" Content="{Binding T[notes.filter.recent]}" IsChecked="{Binding FilterRecent, Mode=OneWay}" Command="{Binding SetFilterCommand}" CommandParameter="Recent" />
+            </StackPanel>
+          </ScrollViewer>
+          <!-- own line, so a long message never squeezes the filter chips at phone width -->
+          <TextBlock Grid.Row="2" x:Name="DocumentsProblem" Text="{Binding T[notes.documents.failed]}" IsVisible="{Binding DocumentsFailed}"
+                     Foreground="{DynamicResource NcWarn}" TextWrapping="Wrap" Margin="2,4,0,0" />
+          <TextBlock Grid.Row="3" x:Name="StatusLine" Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}"
+                     TextWrapping="Wrap" Margin="2,4,0,0" />
+        </Grid>
+
+        <!-- content -->
+        <Grid Grid.Row="3" x:Name="ContentArea">
+          <!-- card grid: rows are virtualised -->
+          <ScrollViewer x:Name="CardScroller" IsVisible="{Binding IsCardMode}" Padding="8,4,8,12">
+            <ItemsControl x:Name="CardRows" ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CardRow">
+                  <ItemsControl ItemsSource="{Binding Cards}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Columns="{Binding Columns}" Rows="1" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:NoteCardViewModel">
+                        <!-- S6.83l (K9 A): the group colour strip, title, the first two lines, the date; pages, links and
+                             where it is are in ⋯ and the tooltip -->
+                        <Button Classes="card" Classes.invalid="{Binding IsInvalid}"
+                                Command="{Binding #Root.((vm:AllNotesViewModel)DataContext).OpenCardCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding AccessibleName}"
+                                ToolTip.Tip="{Binding DetailsTip}">
+                          <Grid ColumnDefinitions="Auto,*">
+                            <Border Name="CardStrip" Width="4" CornerRadius="2" Margin="-6,0,10,0" Background="{Binding CategoryBrush}" IsVisible="{Binding HasCategory}"
+                                    ToolTip.Tip="{Binding CategoryText}" />
+                          <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{DynamicResource LeafFont15}" TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top" Margin="6,2,0,0">
+                                <leaf:LeafIcon Glyph="mic" Width="14" Height="14" English="{Binding IsEnglish}" IsVisible="{Binding HasRecording}" ToolTip.Tip="{Binding T[notes.recording.tip]}" />
+                                <TextBlock Classes="muted" Text="{Binding TimeText}" />
+                              </StackPanel>
+                            </Grid>
+                            <Panel Grid.Row="1" Margin="0,8,0,6">
+                              <c:NotePagePreview Preview="{Binding Preview}" IsVisible="{Binding ShowPicture}" />
+                              <TextBlock Text="{Binding PreviewText}" IsVisible="{Binding ShowText}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2"
+                                         FontSize="{DynamicResource LeafFont13}" Foreground="{DynamicResource NcMuted}" LineHeight="20" />
+                            </Panel>
+                            <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto">
+                              <Border Background="{DynamicResource NcAccentSoft}" CornerRadius="6" Padding="6,0" IsVisible="{Binding HasKindLabel}" Margin="0,0,6,0">
+                                <TextBlock Text="{Binding KindLabel}" FontSize="{DynamicResource LeafFont11}" Foreground="{DynamicResource NcAccent}" />
+                              </Border>
+                              <TextBlock Grid.Column="1" Classes="muted" Foreground="{DynamicResource NcWarn}" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" TextTrimming="CharacterEllipsis" />
+                              <Button Grid.Column="2" Name="CardMore" Padding="4,0" MinHeight="22" Background="Transparent" BorderThickness="0"
+                                      AutomationProperties.Name="{Binding T[card.details]}" ToolTip.Tip="{Binding T[card.details]}">
+                                <!-- three dots drawn here (the button is named 詳細資料; the "more" icon would name itself 更多, T89) -->
+                                <Path Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource NcMuted}"
+                                      Data="M4.8,12 A1.2,1.2 0 1 1 7.2,12 A1.2,1.2 0 1 1 4.8,12 Z M10.8,12 A1.2,1.2 0 1 1 13.2,12 A1.2,1.2 0 1 1 10.8,12 Z M16.8,12 A1.2,1.2 0 1 1 19.2,12 A1.2,1.2 0 1 1 16.8,12 Z" />
+                                <Button.Flyout>
+                                  <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Spacing="6" MaxWidth="320">
+                                      <ItemsControl ItemsSource="{Binding DetailLines}">
+                                        <ItemsControl.ItemTemplate>
+                                          <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                      </ItemsControl>
+                                      <Button Content="{Binding T[card.open]}" Command="{Binding #Root.((vm:AllNotesViewModel)DataContext).OpenCardCommand}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                  </Flyout>
+                                </Button.Flyout>
+                              </Button>
+                            </Grid>
+                          </Grid>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- list mode (name, time, pages, status, folder) -->
+          <ScrollViewer IsVisible="{Binding IsListMode}" Padding="14,4">
+            <ItemsControl ItemsSource="{Binding ListItems}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:NoteCardViewModel">
+                  <Button Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="6,6"
+                          BorderBrush="{DynamicResource NcBorder}" BorderThickness="0,0,0,1" CornerRadius="0"
+                          Command="{Binding #Root.((vm:AllNotesViewModel)DataContext).OpenCardCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding AccessibleName}">
+                    <Grid ColumnDefinitions="2*,90,60,110,3*">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <leaf:LeafIcon Glyph="mic" Width="14" Height="14" English="{Binding IsEnglish}" IsVisible="{Binding HasRecording}" />
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Classes="muted" Text="{Binding TimeText}" />
+                      <TextBlock Grid.Column="2" Classes="muted" Text="{Binding PagesText}" />
+                      <TextBlock Grid.Column="3" Classes="muted" Text="{Binding StatusLabel}" ToolTip.Tip="{Binding Entry.Status}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="4" Classes="muted" Text="{Binding FolderText}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- S6.83l (K10 A): 新筆記, lower right -->
+          <Panel x:Name="NewQuickHost" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,22,18" ZIndex="5" IsVisible="{Binding IsGridOpen}" />
+          <TextBlock x:Name="EmptyHint" Text="{Binding EmptyHintText}" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Classes="muted" FontSize="{DynamicResource LeafFont15}" TextWrapping="Wrap" Margin="24" />
+        </Grid>
+
+        <Panel x:Name="NotesRailHost" Grid.Row="4" Margin="14,4,14,8" IsVisible="{Binding IsGridOpen}" />
+
+        <!-- N4: relationship graph -->
+        <v:GraphView x:Name="GraphView" Grid.Row="1" Grid.RowSpan="4" DataContext="{Binding Graph}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsGraphOpen}" />
+        <!-- N2: PDF -> new note -->
+        <v:PdfImportView x:Name="ImportView" Grid.Row="0" Grid.RowSpan="5" DataContext="{Binding Import}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsImportOpen}" />
+        <!-- S4.6e: 匯入與批量匯出 (the view is made when it opens) -->
+        <Panel x:Name="ExchangeHost" Grid.Row="0" Grid.RowSpan="5" IsVisible="{Binding IsExchangeOpen}" />
+        <!-- N5: whiteboards (a note opened from a board shows on top of it) -->
+        <v:BoardListView x:Name="BoardsView" Grid.Row="1" Grid.RowSpan="4" DataContext="{Binding Boards}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsBoardsOpen}" />
+        <v:CanvasView x:Name="CanvasView" Grid.Row="0" Grid.RowSpan="5" DataContext="{Binding Canvas}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsCanvasOpen}" />
+        <!-- read-only note view -->
+        <v:NoteDetailView Grid.Row="0" Grid.RowSpan="5" DataContext="{Binding Detail}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsDetailOpen}" />
+        <!-- S6.83l (K11 A): a new note, over whatever is open -->
+        <v:DraftNoteView x:Name="DraftView" Grid.Row="0" Grid.RowSpan="5" DataContext="{Binding Draft}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsDraftOpen}" />
+  </Grid>
+</UserControl>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S6.13 (spec _handoff/S6_13_LOCAL_WORKER_ENGINE_SPEC_zh_TW.md, B2-B5 and B7 A): the local worker. One background
+       thread with its own database connection, the fixed service identity local-worker, only in projects where the
+       person turned it on (an Edit grant and the role local-worker). It claims READY tasks one at a time and runs them
+       through the tool bus or the orchestrator, which do every check. No user interface, no network, no shell. The
+       tool catalog is given by the caller. -->
+  <PropertyGroup>
+    <AssemblyName>Leaf.Worker</AssemblyName>
+    <RootNamespace>Leaf.Worker</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Leaf.Agents\Leaf.Agents.csproj" />
+    <ProjectReference Include="..\Leaf.Tools\Leaf.Tools.csproj" />
+    <ProjectReference Include="..\Leaf.Blocks\Leaf.Blocks.csproj" />
+    <ProjectReference Include="..\Leaf.Search\Leaf.Search.csproj" />
+    <ProjectReference Include="..\Leaf.Tasks\Leaf.Tasks.csproj" />
+    <ProjectReference Include="..\Leaf.Artifacts\Leaf.Artifacts.csproj" />
+    <ProjectReference Include="..\Leaf.Registry\Leaf.Registry.csproj" />
+    <ProjectReference Include="..\Leaf.Contracts\Leaf.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Leaf.Worker.Tests" />
+  </ItemGroup>
+</Project>
