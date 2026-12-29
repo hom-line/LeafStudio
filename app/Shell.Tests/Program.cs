@@ -1266,6 +1266,8 @@ internal static partial class Program
                 Run("T1081-v100-update-source-refused", T1081UpdateSourceRefused);
                 Run("T1082-v100-update-typed-not-locked", T1082UpdateTypedNotLocked);
                 Run("T1083-v100-update-progress", T1083UpdateProgress);
+                Run("T1300-v100-spring-folders", T1300SpringFolders);          // V1.0.0 X3 A
+                Run("T1301-v100-drive-space", T1301DriveSpace);          // V1.0.0 X4 A
                 Run("T799-s683i-every-test-has-a-category", T799EveryTestHasACategory);
             }
         }

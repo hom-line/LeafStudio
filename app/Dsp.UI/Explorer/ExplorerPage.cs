@@ -667,6 +667,7 @@ public sealed partial class ExplorerPage : UserControl
                 var drive = InSection(NavRow(Names.NavRow("drive", d++), label, root, glyph: "drive"), label, "explorer.this_pc");
                 drive.ContextMenu = FolderMenu(root, "drive", d - 1);
                 below.AddRange(TreeOf(drive, root, 0));
+                WithSpace(drive, root, d - 1);          // V1.0.0 X4 A: after the tree put its ▸ in, so the bar is under the whole row
             }
         }
         var recording = RecordsUi.Check(Names.Recording, T("explorer.recording"));
@@ -1410,7 +1411,10 @@ public sealed partial class ExplorerPage : UserControl
                 _dragging = true;
                 Cursor = new Cursor(StandardCursorType.DragMove);
             }
-            if (_dragging) DragOver(e.GetPosition(TopLevel.GetTopLevel(this) ?? (Visual)this), e.GetPosition(this), p.Items, e.KeyModifiers);
+            if (!_dragging) return;
+            _dragPointer = e.Pointer;          // V1.0.0 X3 A: kept by the list when a held folder opens
+            _dragList = list;
+            DragOver(e.GetPosition(TopLevel.GetTopLevel(this) ?? (Visual)this), e.GetPosition(this), p.Items, e.KeyModifiers);
         }, RoutingStrategies.Tunnel);
         list.AddHandler(PointerReleasedEvent, (_, e) =>
         {

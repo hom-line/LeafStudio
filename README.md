@@ -29,7 +29,8 @@ time. Choose "More info", then "Run anyway", if the checksum matches.
   fix photos of documents.
 - A notes centre for handwritten notes and Markdown notes, with links and a graph.
 - A workbench with a file explorer, code editor, terminal, Git, a Python
-  notebook and viewers.
+  notebook and viewers. In the file explorer, a folder opens by itself when
+  you hold a dragged file over it, and each drive shows how full it is.
 - Leaf Chat, which runs a model on your own computer. Cloud models are optional;
   you enter their address and key yourself, and the app says clearly when a chat
   is sent to an outside service.

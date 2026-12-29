@@ -389,6 +389,7 @@ public sealed partial class ExplorerPage
         Light(can ? target : null);
         Cursor = new Cursor(folder is null ? StandardCursorType.DragMove : !can ? StandardCursorType.No : ctrl ? StandardCursorType.DragCopy : StandardCursorType.DragMove);
         ShowDragHint(hint, inPage);
+        Spring(can ? target : null, folder, can);          // V1.0.0 X3 A
     }
 
     /// <summary>The folder under the pointer lights up.</summary>
@@ -430,6 +431,9 @@ public sealed partial class ExplorerPage
 
     private void EndDragLook()
     {
+        StopSpring();          // V1.0.0 X3 A: a drop, Esc or the end of the drag: nothing more opens
+        _dragPointer = null;
+        _dragList = null;
         Light(null);
         _dragLabel.IsVisible = false;
         PaintCards();
