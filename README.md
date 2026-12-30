@@ -2,6 +2,10 @@
 
 [繁體中文](#繁體中文) · [English](#english)
 
+[![Leaf Studio V1.0.0 宣傳片／trailer（YouTube）](docs/images/pv-v1.0.0.jpg)](https://youtu.be/yp7TbEVhLlc)
+
+▶ 30 秒宣傳片 · 30-second trailer: https://youtu.be/yp7TbEVhLlc
+
 Leaf Studio is a Windows desktop app for scanned documents, PDFs, handwritten
 and Markdown notes, and a local AI assistant. It is written in C# on .NET 10
 with Avalonia.
