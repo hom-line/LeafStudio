@@ -169,7 +169,8 @@ internal static partial class Program
             var sure = Wait415(w.Panel, SyncNames.DeleteWindow);
             Pump(() => Need415<Button>(sure, SyncNames.DeleteYes).IsEnabled, 10); // S6.83u: 刪除 waits for the count
             Click415(sure, SyncNames.DeleteYes);
-            Pump(() => !File.Exists(S683rFile(w)) && S683rProvider(w) == "none", 10);
+            try { Pump(() => !File.Exists(S683rFile(w)) && S683rProvider(w) == "none", 10); }
+            catch (TimeoutException) { throw new InvalidOperationException($"delete yes: file {File.Exists(S683rFile(w))}, provider {S683rProvider(w)}, messages [{Texts415(w.Panel)}]"); }
             Pump(() => Need415<TextBlock>(w.Panel, SyncNames.Mode).Text == "目前：訪客模式，資料只在這台電腦。", 5);
             w.Records.History.Reload();
             Eq(1, w.Records.History.Items.Count, "this computer's data kept");

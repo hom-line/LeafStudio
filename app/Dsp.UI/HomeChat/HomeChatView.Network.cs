@@ -84,18 +84,6 @@ public sealed partial class HomeChatView
             })));
     }
 
-    private Control NetworkRow()
-    {
-        var on = new CheckBox { Name = Names.SetNetwork, Content = _t("chat.net.allow"), IsChecked = _vm.Network.Allowed };
-        AutomationProperties.SetName(on, _t("chat.net.allow"));
-        on.IsCheckedChanged += (_, _) => Run(async () =>
-        {
-            if (!await _vm.AllowNetwork(on.IsChecked == true)) Say("settings.chat.savefailed");
-            ShowCounts();
-        });
-        return Field(_t("chat.net.title"), Stack(6, on, ChatLook.Text(_t("chat.net.about"), LeafMetrics.Small, "Muted", wrap: true)));
-    }
-
     // ---------------------------------------------------------------- cloud models (N6 A)
 
     private readonly TextBlock _cloudBar = MakeCloudBar();
@@ -138,33 +126,6 @@ public sealed partial class HomeChatView
                 go();
             }))));
         return false;
-    }
-
-    /// <summary>設定 → 取樣: the cloud models, each to change or remove; 新增.</summary>
-    private Control CloudRow()
-    {
-        var list = Stack(4);
-        list.Name = Names.CloudRow;
-        for (int i = 0; i < _vm.Network.Clouds.Count; i++)
-        {
-            var c = _vm.Network.Clouds[i];
-            var edit = ChatLook.Button(Names.CloudItem(i), c.Name, ChatLook.IconText("globe", c.Name + " · " + c.Host + " · " + c.Model, LeafMetrics.Small + 1), "row",
-                () => Explain("cloud", () => ShowCloudEditor(c)));
-            var remove = ChatLook.Button(Names.CloudRemove(i), _t("chat.cloud.remove") + " " + c.Name, ChatIcons.Of("x", 14, "Muted"), "icon", () => Run(async () =>
-            {
-                await _vm.RemoveCloud(c.Id);
-                ShowCounts();
-                ShowSettings("sampling", true);
-            }));
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            Grid.SetColumn(remove, 1);
-            row.Children.AddRange([edit, remove]);
-            list.Children.Add(row);
-        }
-        // agy648 #10: the first-use note comes before the editor (it would close it)
-        var add = Plain(Names.CloudAdd, "chat.cloud.add", () => Explain("cloud", () => ShowCloudEditor(null)));
-        add.IsEnabled = _vm.Network.Clouds.Count < ChatNetwork.MaxClouds;
-        return Field(_t("chat.v10.set.cloud"), Stack(6, ChatLook.Text(_t("chat.cloud.about"), LeafMetrics.Small, "Muted", wrap: true), list, add));
     }
 
     private void ShowCloudEditor(CloudModel? was) => Run(async () =>

@@ -9,6 +9,9 @@ public readonly record struct MdLine(int Start, int Length, string Text);
 
 public sealed record MdHeading(int Level, string Text, int Line);
 
+/// <summary>LN3: a task line of the body (document line from 0), as written.</summary>
+public sealed record MdTaskLine(int Line, bool Done, string Text);
+
 /// <summary>A link in a Markdown note: <c>[[筆記]]</c>, <c>[[筆記|顯示]]</c>, <c>[[筆記#標題]]</c>, <c>[[筆記^區塊]]</c>,
 /// <c>![[嵌入]]</c> or <c>[[資料夾/筆記]]</c>. <see cref="Index"/> and <see cref="Length"/> cover the whole <c>[[ ]]</c>
 /// (with the <c>!</c> of an embed) in the document text.</summary>
@@ -35,6 +38,8 @@ public sealed class MdDocument
     public int Words { get; init; }
     public int TasksOpen { get; init; }
     public int TasksDone { get; init; }
+    /// <summary>LN3: every task line outside the frontmatter and code, in order.</summary>
+    public IReadOnlyList<MdTaskLine> Tasks { get; init; } = [];
     public string Body => Text[BodyStart..];
 }
 
@@ -218,13 +223,14 @@ public static class MdParser
         var blocks = new List<string>();
         var inlineTags = new List<string>();
         int open = 0, done = 0;
+        var tasks = new List<MdTaskLine>();
         for (int i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
             if (line.Start < bodyStart || MdText.Inside(code, line.Start) && !InlineOnly(code, line)) continue;
             if (HeadingPattern.Match(line.Text) is { Success: true } h) headings.Add(new MdHeading(h.Groups[1].Length, h.Groups[2].Value.Trim(), i));
             if (BlockPattern.Match(line.Text) is { Success: true } b) blocks.Add(b.Groups[1].Value);
-            if (TaskPattern.Match(line.Text) is { Success: true } t) { if (t.Groups[1].Value == " ") open++; else done++; }
+            if (TaskPattern.Match(line.Text) is { Success: true } t) { bool isDone = t.Groups[1].Value != " "; if (isDone) done++; else open++; tasks.Add(new MdTaskLine(i, isDone, line.Text)); }
             foreach (Match tag in TagPattern.Matches(line.Text).Cast<Match>())
             {
                 int at = line.Start + tag.Index;
@@ -241,7 +247,7 @@ public static class MdParser
         {
             Text = text, HasBom = hasBom, LineEnding = MdText.LineEnding(text), BodyStart = bodyStart, FrontmatterTooLarge = tooLarge,
             Frontmatter = fm, Headings = headings, Tags = tags, Aliases = aliases, Blocks = blocks, Links = links,
-            Words = CountWords(text, bodyStart), TasksOpen = open, TasksDone = done,
+            Words = CountWords(text, bodyStart), TasksOpen = open, TasksDone = done, Tasks = tasks,
         };
     }
 

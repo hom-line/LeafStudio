@@ -169,7 +169,8 @@ public sealed partial class ShellView : UserControl
         };
         _chatReturn[!TemplatedControl.ForegroundProperty] = Res("NcAccent");
         _chatMark.Margin = new Thickness(6, 0, 12, 6);
-        var foot = new StackPanel { Orientation = Orientation.Horizontal, Children = { _chatReturn, _chatMark } };
+        _updateGetting = UpdateGettingMark();          // V1.0.1 (U1 A): the download at the bottom left
+        var foot = new StackPanel { Orientation = Orientation.Horizontal, Children = { _updateGetting, _chatReturn, _chatMark } };
         Grid.SetRow(foot, 3);
         grid.Children.Add(foot);
         _root = new Panel();
@@ -354,6 +355,7 @@ public sealed partial class ShellView : UserControl
     }
 
     private bool _syncStarted;
+    private HomeChat.HomeAccount? _account;
     private bool _migrationShown;
 
     private void OnOpenedCheckNotice(object? sender, EventArgs e)
@@ -379,14 +381,14 @@ public sealed partial class ShellView : UserControl
 
     /// <summary>The notice at the bottom of the window (tests read <see cref="ToastText"/>).</summary>
     /// <summary>S6.83g (G7 A): it fades in and out (not with 減少動態效果); an error is in the warning colours and stays while the mouse is on it.</summary>
-    internal void ShowToast(string text, int ms, bool error = false)
+    internal void ShowToast(string text, int ms, bool error = false, Action? click = null)
     {
         if (_toast is null)
         {
             _toast = new FadeToast("ShellToast", _vm.Prefs);
             _root.Children.Add(_toast);
         }
-        _toast.Show(text, error, ms);
+        _toast.Show(text, error, ms, click);
     }
 
     internal string? ToastText => _toast?.Text;
@@ -435,10 +437,12 @@ public sealed partial class ShellView : UserControl
         string? question = _vm.Translate?.HasUnsaved == true ? _vm.T("translate.leave")
             : _vm.Notes?.Detail?.IsRecording == true ? _vm.T("notes.audio_leave")
             : _vm.Notes?.Detail?.HasUnsavedInk == true ? _vm.T("notes.ink_leave")
+            // LN2 (E2 A): a Markdown note with typed text not saved
+            : _vm.Notes?.Detail?.HasUnsavedMd == true ? _vm.T("notes.md_leave")
             // S6.11 E4 A: a block note with changes not saved yet
             : _vm.Projects?.NoteDirty == true ? _vm.T("projects.note.leave") : null;
         // what is not saved on the other pages; each is asked about as before
-        (bool, bool, bool, bool) Others() => (_vm.Translate?.HasUnsaved == true, _vm.Notes?.Detail?.IsRecording == true, _vm.Notes?.Detail?.HasUnsavedInk == true, _vm.Projects?.NoteDirty == true);
+        (bool, bool, bool, bool, bool) Others() => (_vm.Translate?.HasUnsaved == true, _vm.Notes?.Detail?.IsRecording == true, _vm.Notes?.Detail?.HasUnsavedInk == true, _vm.Projects?.NoteDirty == true, _vm.Notes?.Detail?.HasUnsavedMd == true);
         // S6.83l (K12 A): a new note with something typed is saved first, without asking
         bool draft = _vm.Notes?.Draft?.HasText == true;
         // S6.62: files of the 工作台 that are not saved; asked last, in the page itself
@@ -973,6 +977,11 @@ public sealed partial class ShellView : UserControl
         }
     }
 
+    /// <summary>ACCOUNT_MENU segment 2: Leaf Chat · 一般's 工作台檔案 box. Kept here, in a file T610 names, because it knows the
+    /// 工作台 (the user chose 「照建議搬回」).</summary>
+    private static Control ChatBenchCheck(HomeChat.ChatPrefs p, Func<string, string, bool, Action<bool>, CheckBox> check, Action save) =>
+        check(HomeChat.HomeChatView.Names.SetWorkbench, "chat.wb.on", p.WorkbenchFiles, on => { p.WorkbenchFiles = on; save(); });
+
     private void ShowCurrent()
     {
         string key = _vm.CurrentKey;
@@ -1013,6 +1022,7 @@ public sealed partial class ShellView : UserControl
             };
             _pages[key] = page;
         }
+        else if (key == ShellViewModel.SettingsKey) RefreshChatCards();          // ACCOUNT_MENU segment 2: what they show is read again
         _page.Content = page;
         if (key == ShellViewModel.Home) RefreshRecent();
         ShowFloatButton();          // S6.83n (P4 A): the home page has Leaf Chat itself
@@ -1256,8 +1266,9 @@ public sealed partial class ShellView : UserControl
         var compact = new WrapPanel { Name = "HomeCompact", Orientation = Orientation.Horizontal };
         foreach (string key in new[] { ShellViewModel.ExplorerKey, ShellViewModel.ProjectsKey, ShellViewModel.NotesKey }.Concat(ModeCatalog.All.Select(m => m.Id)))
             compact.Children.Add(Compact(key, key.Length > 0 && ModeCatalog.All.FirstOrDefault(m => m.Id == key) is { } mode ? mode.TitleFor(_vm.Language) : _vm.T("nav." + key), english));
+        if (_vm.Sync is { } sync) _account ??= Sync.HomeAccountLink.Make(_vm, sync);          // ACCOUNT_MENU
         var host = new HomeChat.HomeChatHost(() => _vm.Prefs.Theme, t => _vm.Prefs.Theme = t, () => _vm.Navigate(ShellViewModel.SettingsKey),
-            UiLanguages.Find(_vm.Language)?.Native ?? "English");
+            UiLanguages.Find(_vm.Language)?.Native ?? "English", _account, OpenChatSettings);
         return new HomeChat.HomeChatView(_vm.HomeChat, _vm.T, _vm.Prefs, english, Idle, compact, _vm.PageAttachment, _brandMark, title, host);
     }
 
@@ -1339,6 +1350,35 @@ public sealed partial class ShellView : UserControl
         return card.Card;
     }
 
+    /// <summary>VW0b (B2, B8 A): how much the preview cache holds, and 清除預覽快取. There is no 儲存空間 card in the settings, so it
+    /// is its own card next to the 工作台's kept files.</summary>
+    private Border PreviewSettingsCard(Preview.PreviewService previews)
+    {
+        var card = SettingsCard(_vm.T("settings.previews.card"));
+        card.Card.Name = "SettingsPreviewsCard";
+        card.Add(Muted(_vm.T("settings.previews.about"), LeafMetrics.Small));
+        var size = Muted("", LeafMetrics.Small);
+        size.Name = "PreviewCacheSize";
+        var clear = new LeafButton(LeafButtonKind.Secondary, _vm.T("settings.previews.clear"), "delete", _vm.Prefs, ShellText.EnglishBase(_vm.Language)) { Name = "PreviewCacheClear", HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
+        async Task Look()
+        {
+            long bytes = await Task.Run(previews.DiskBytes);
+            size.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, _vm.T("settings.previews.size"), bytes / 1048576.0);
+            clear.IsEnabled = bytes > 0 || previews.MemoryCount > 0;
+        }
+        clear.Click += async (_, _) =>
+        {
+            if (!await ConfirmClose(_vm.T("settings.previews.ask"))) return;
+            clear.IsEnabled = false;
+            await Task.Run(previews.Clear);
+            await Look();
+        };
+        card.Add(size);
+        card.Add(clear);
+        card.Card.AttachedToVisualTree += (_, _) => _ = Look();          // the page is kept: look each time it is shown
+        return card.Card;
+    }
+
     /// <summary>S6.78: the settings column's widest.</summary>
     internal const double SettingsWidth = 900;
 
@@ -1408,6 +1448,7 @@ public sealed partial class ShellView : UserControl
 
         // S6.43 (spec 4.6): Leaf Chat on the home page
         body.Children.Add(ChatSettings());
+        body.Children.AddRange(ChatCards());          // ACCOUNT_MENU segment 2 (B1 A): the old 系統設定 window's tabs
 
         // S6.34 (H1 A)
         if (_vm.Chat.Available)
@@ -1455,6 +1496,7 @@ public sealed partial class ShellView : UserControl
         }
 
         if (_vm.WorkbenchStorage is { } kept) body.Children.Add(WorkbenchSettingsCard(kept));          // S6.62 (G6 A)
+        body.Children.Add(PreviewSettingsCard(_vm.Previews));          // VW0b (B2, B8 A)
 
         var lang = SettingsCard(_vm.T("settings.language"));
         lang.Add(Choice(null, "lang", new[] { (ShellText.System, "settings.language.system"), (ShellText.Zh, "settings.language.zh"), (ShellText.En, "settings.language.en") }
@@ -1487,6 +1529,7 @@ public sealed partial class ShellView : UserControl
         };
         help.Click += (_, _) => _vm.Navigate(ShellViewModel.HelpKey);
         about.Add(help);
+        about.Add(SupportRow());
         body.Children.Add(about.Card);
         return new ScrollViewer { Name = "SettingsPage", Content = body };
     }
@@ -1507,8 +1550,10 @@ public sealed partial class ShellView : UserControl
     {
         var chat = _vm.HomeChat;
         var prefs = chat.Prefs;
-        var card = SettingsCard(_vm.T("settings.chat"));
-        card.Card.Name = "ChatSettingsCard";
+        // ACCOUNT_MENU segment 2 (B1 A): the first of Leaf Chat's cards
+        var card = SettingsCard(_vm.T("settings.chat") + " · " + _vm.T("chat.v10.models"));
+        card.Card.Name = ChatCardNames.Model;
+        _chatCards[""] = card.Card;
         var problem = Muted("", LeafMetrics.Small);
         problem.IsVisible = false;
         void Save()
@@ -1700,5 +1745,20 @@ public sealed partial class ShellView : UserControl
         Grid.SetColumn(value, 1);
         g.Children.Add(value);
         return g;
+    }
+
+    /// <summary>V1.0.1 (U5 A): a second window's 工作台 is running something (目前工作完成後更新 waits for it). Here, not in
+    /// ShellView.Update.cs, so the files that know the 工作台 stay the ones T610 names.</summary>
+    private bool BenchesBusy() => _benches.Any(b => b.Vm.Busy);
+
+    /// <summary>V1.0.1 (U5 A): saves every 工作台 (this window's and the second windows') before updating; false when one could not
+    /// be saved.</summary>
+    private async Task<bool> SaveBenches()
+    {
+        foreach (var bench in new[] { _vm.Workbench }.Concat(_benches.Select(b => b.Vm)))
+        {
+            if (bench is { HasUnsaved: true } && (!await bench.SaveAll() || bench.HasUnsaved)) return false;
+        }
+        return true;
     }
 }

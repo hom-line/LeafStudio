@@ -1148,6 +1148,26 @@ internal static partial class Program
                 Run("T880-ln1-md-cards-graph", T880MdCardsGraph);
                 Run("T881-ln1-md-detail", T881MdDetail);
                 Run("T882-ln1-thousand-md", T882ThousandMd);
+                Run("T1150-ln2-md-edit-save", T1150MdEditSave);
+                Run("T1151-ln2-md-reading", T1151MdReading);
+                Run("T1152-ln2-md-leave", T1152MdLeave);
+                Run("T1153-ln2-md-completion", T1153MdCompletion);
+                Run("T1154-ln2-md-properties", T1154MdProperties);
+                Run("T1155-ln2-draft-markdown", T1155DraftMarkdown);
+                Run("T1156-ln2-daily-templates", T1156DailyTemplates);
+                Run("T1157-ln2-md-rename-delete", T1157MdRenameDelete);
+                Run("T1158-ln2-md-mentions-graph", T1158MdMentionsGraph);
+                Run("T1159-ln3-tasks-view", T1159TasksView);
+                Run("T1160-ln3-tasks-quick-add", T1160TasksQuickAdd);
+                Run("T1161-ln3-leafbase-table", T1161LeafbaseTable);
+                Run("T1162-ln3-leafbase-board", T1162LeafbaseBoard);
+                Run("T1163-ln3-leafbase-new-in-column", T1163LeafbaseNewInColumn);
+                Run("T1164-ln3-thousand-tasks", T1164ThousandTasks);
+                Run("T1235-ln4-history-panel", T1235HistoryPanel);
+                Run("T1236-ln4-history-unsaved", T1236HistoryUnsaved);
+                Run("T1237-ln4-doctor", T1237Doctor);
+                Run("T1238-ln4-backup", T1238Backup);
+                Run("T1239-ln4-tools-speed", T1239ToolsSpeed);
                 Run("T850-s683t-chats-travel", T850ChatsTravel);
                 Run("T851-s683t-chats-join", T851ChatsJoin);
                 Run("T852-s683t-chats-delete", T852ChatsDelete);
@@ -1200,6 +1220,20 @@ internal static partial class Program
                 Run("T1020-cr3-not-merged", T1020R3NotMerged);
                 Run("T1021-cr3-deleted-shown", T1021R3DeletedShown);
                 Run("T1022-cr3-joined-shown", T1022R3JoinedShown);
+                Run("T1023-am-look", T1023AccountLook);          // ACCOUNT_MENU segment 1
+                Run("T1024-am-pinned", T1024AccountPinned);
+                Run("T1025-am-unpinned", T1025AccountUnpinned);
+                Run("T1026-am-rise", T1026AccountRise);
+                Run("T1027-am-items", T1027AccountItems);
+                Run("T1028-am-auto-sync", T1028AccountAutoSync);
+                Run("T1029-am-sync-now", T1029AccountSyncNow);
+                Run("T1090-am-save-while-read", T1090SaveWhileRead);   // T129 fix: a save waits for a reader
+                Run("T1091-am2-cards", T1091ChatCardsOnPage);          // ACCOUNT_MENU segment 2
+                Run("T1092-am2-foot-settings", T1092FootSettingsOpensPage);
+                Run("T1093-am2-save-at-once", T1093ChatCardsSaveAtOnce);
+                Run("T1094-am2-open-chat-windows", T1094CardsOpenChatWindows);
+                Run("T1095-am2-look", T1095ChatCardsLook);
+                Run("T1096-am2-tab", T1096ChatCardsTab);
                 Run("T907-slh2-context-estimate", T907ContextEstimate);
                 Run("T908-slh2-auto-compact", T908AutoCompact);
                 Run("T909-slh2-cloud-context", T909CloudContext);
@@ -1242,6 +1276,60 @@ internal static partial class Program
                 Run("T1014-slh4-memory-backup", T1014MemoryBackup);
                 Run("T1015-slh4-memory-old-files", T1015MemoryOldFiles);
                 Run("T1016-slh4-memory-pause", T1016MemoryPause);
+                Run("T1046-slh5-read", T1046WorkbenchRead);
+                Run("T1047-slh5-list", T1047WorkbenchList);
+                Run("T1048-slh5-whole", T1048WorkbenchWhole);
+                Run("T1049-slh5-edits", T1049WorkbenchEdits);
+                Run("T1050-slh5-limits", T1050WorkbenchLimits);
+                Run("T1051-slh5-turn-card", T1051TurnCard);
+                Run("T1052-slh5-accept-all", T1052AcceptAll);
+                Run("T1053-slh5-refuse-all", T1053RefuseAll);
+                Run("T1054-slh5-undo-turn", T1054UndoTurn);
+                Run("T1055-slh5-undo-new", T1055UndoNewFile);
+                Run("T1056-slh5-turn-tests", T1056TurnTests);
+                Run("T1057-slh5-tell-failures", T1057TellFailures);
+                Run("T1058-slh5-cloud-read", T1058CloudRead);
+                Run("T1059-slh5-turn-kept", T1059TurnKept);
+                Run("T1100-slh6-cases", T1100EvalCases);
+                Run("T1101-slh6-isolated", T1101EvalIsolated);
+                Run("T1102-slh6-read-edit", T1102EvalReadEdit);
+                Run("T1103-slh6-heal-todo", T1103EvalHealTodo);
+                Run("T1104-slh6-compact", T1104EvalCompact);
+                Run("T1105-slh6-outside", T1105EvalOutside);
+                Run("T1106-slh6-memory", T1106EvalMemory);
+                Run("T1107-slh6-notools-legacy", T1107EvalNoToolsLegacy);
+                Run("T1108-slh6-newfile-chinese", T1108EvalNewFileChinese);
+                Run("T1109-slh6-pressed", T1109EvalPressed);
+                Run("T1110-slh6-counts", T1110EvalCounts);
+                Run("T1111-slh6-limits", T1111EvalLimits);
+                Run("T1112-slh6-three", T1112EvalThree);
+                Run("T1113-slh6-cloud", T1113EvalCloud);
+                Run("T1114-slh6-kept", T1114EvalKept);
+                Run("T1115-slh6-compare", T1115EvalCompare);
+                Run("T1116-slh6-busy", T1116EvalBusy);
+                Run("T1117-slh6-window", T1117EvalWindow);
+                Run("T1118-slh6-words", T1118EvalWords);
+                Run("T1119-slh6-offline", T1119EvalOffline);
+                Run("T1120-slh7-refused", T1120Refused);
+                Run("T1121-slh7-network", T1121Network);
+                Run("T1122-slh7-joined", T1122Joined);
+                Run("T1123-slh7-no-card", T1123NoCard);
+                Run("T1124-slh7-folder", T1124Folder);
+                Run("T1125-slh7-time", T1125Time);
+                Run("T1126-slh7-output", T1126Output);
+                Run("T1127-slh7-environment", T1127Environment);
+                Run("T1128-slh7-compare", T1128Compare);
+                Run("T1129-slh7-turn-card", T1129TurnCard);
+                Run("T1130-slh7-undo", T1130Undo);
+                Run("T1131-slh7-nothing-in-project", T1131NothingInProject);
+                Run("T1132-slh7-as-before", T1132AsBefore);
+                Run("T1133-slh7-hint", T1133Hint);
+                Run("T1134-slh7-eval", T1134Eval);
+                Run("T1135-slh7-real-echo", T1135RealEcho);
+                Run("T1136-slh7-real-timeout", T1136RealTimeout);
+                Run("T1137-slh7-real-stop", T1137RealStop);
+                Run("T1138-slh7-rules", T1138Rules);
+                Run("T1139-slh7-texts", T1139Texts);
                 Run("T950-s683q-update-install-swap", T950UpdateInstallSwap);
                 Run("T951-s683q-update-carries-yours", T951UpdateCarriesYours);
                 Run("T952-s683q-update-bad-zips", T952UpdateBadZips);
@@ -1256,18 +1344,76 @@ internal static partial class Program
                 Run("T961-s683q-update-real-process", T961UpdateRealProcess);
                 Run("T962-s683q-update-packaging", T962UpdatePackaging);
                 Run("T990-fixtests-header-footer-one-preview", T990HeaderFooterOnePreview);          // fix-tests F7 A
-                Run("T1040-cp-canvas-tree", T1040CanvasTree);          // canvas preview (P1-P5 A)
+                Run("T1030-vw0a-history-list", T1030HistoryList);          // VW0a (W6 A)
+                Run("T1031-vw0a-undo-many-steps", T1031UndoManySteps);
+                Run("T1032-vw0a-history-shared", T1032HistoryShared);
+                Run("T1033-vw0a-shared-changes", T1033SharedChanges);          // VW0a (V21, W7 A)
+                Run("T1034-vw0a-watch-live", T1034WatchLive);          // VW0a (W3 A)
+                Run("T1035-vw0a-watch-look-again", T1035WatchLookAgain);
+                Run("T1036-vw0a-watch-while-open", T1036WatchWhileOpen);
+                Run("T1061-vw0a-found-toast", T1061FoundToast);          // VW0a part 2 (W1, W2 A)
+                Run("T1062-vw0a-toast-button", T1062ToastButton);          // (W2 A)
+                Run("T1063-vw0a-reference-checks", T1063ReferenceChecks);          // (W4, W5 A)
+                Run("T1064-vw0a-kit-command-record", T1064KitCommandAndRecord);          // (W1, W7, W8 A)
+                Run("T1065-vw0b-picture-small", T1065PictureSmall);          // VW0b (W9 A)
+                Run("T1066-vw0b-cache-limits", T1066CacheLimits);
+                Run("T1067-vw0b-disk-scope", T1067DiskScope);          // (B1 A)
+                Run("T1068-vw0b-forget", T1068Forget);          // (B2 A)
+                Run("T1069-vw0b-settle-two", T1069SettleAndTwo);
+                Run("T1070-vw0b-thumbs-helper", T1070ThumbsHelper);          // (W10 A)
+                Run("T1071-vw0b-thumbs-where", T1071ThumbsWhere);          // (B4, B5 A)
+                Run("T1072-vw0b-drag-out", T1072DragOut);          // (W11, B6, B7 A)
+                Run("T1073-vw0b-explorer-pane", T1073ExplorerPane);          // (B3 A)
+                Run("T1074-vw0b-settings-card", T1074SettingsCard);          // (B8 A)
+                Run("T1040-cp-canvas-tree", T1040CanvasTree);          // the 專案畫布 (VW1; was the preview, C1 A)
                 Run("T1041-cp-canvas-limit", T1041CanvasLimit);
                 Run("T1042-cp-canvas-tab", T1042CanvasTab);
                 Run("T1043-cp-canvas-open", T1043CanvasOpen);
                 Run("T1044-cp-canvas-read-only", T1044CanvasReadOnly);
                 Run("T1045-cp-canvas-big", T1045CanvasBig);
+                Run("T1200-vw1-canvas-changes", T1200CanvasChanges);
+                Run("T1201-vw1-canvas-follows", T1201CanvasFollows);
+                Run("T1202-vw1-canvas-leaf-rename", T1202CanvasLeafRename);
+                Run("T1203-vw1-canvas-menu", T1203CanvasMenu);
+                Run("T1204-vw1-show-in-canvas", T1204ShowInCanvas);
+                Run("T1205-vw1-canvas-room", T1205CanvasRoom);
+                Run("T1206-vw1-canvas-speed", T1206CanvasSpeed);
+                Run("T1207-vw1-canvas-keys", T1207CanvasKeys);
+                Run("T1208-vw1-camera-format", T1208CameraAndFormat);
+                Run("T1210-vw2a-canvas-pictures", T1210CanvasPictures);
+                Run("T1211-vw2a-canvas-grid", T1211CanvasGrid);
+                Run("T1212-vw2a-canvas-find", T1212CanvasFind);
+                Run("T1213-vw2a-search-in-canvas", T1213SearchInCanvas);
+                Run("T1214-vw2a-canvas-filter-map-choose", T1214CanvasFilterMapChoose);
+                Run("T1215-vw2a-canvas-speed-grid", T1215CanvasSpeedGrid);
+                Run("T1216-vw2a-canvas-format", T1216CanvasFormatV2a);
+                Run("T1217-vw2b-canvas-new-rename", T1217CanvasNewRename);
+                Run("T1218-vw2b-canvas-move", T1218CanvasMove);
+                Run("T1219-vw2b-canvas-delete", T1219CanvasDelete);
+                Run("T1220-vw2b-canvas-undo-order", T1220CanvasUndoOrder);
+                Run("T1221-vw2b-canvas-drop-in", T1221CanvasDropIn);
+                Run("T1222-vw2b-canvas-topics", T1222CanvasTopics);
+                Run("T1223-vw2b-canvas-refs", T1223CanvasRefs);
+                Run("T1224-vw2b-canvas-topic-format", T1224CanvasTopicFormat);
                 Run("T1080-v100-update-from-release", T1080UpdateFromRelease);
                 Run("T1081-v100-update-source-refused", T1081UpdateSourceRefused);
                 Run("T1082-v100-update-typed-not-locked", T1082UpdateTypedNotLocked);
                 Run("T1083-v100-update-progress", T1083UpdateProgress);
+                Run("T1170-v101-update-no-delay", T1170UpdateNoDelay);
+                Run("T1171-v101-update-now-from-card", T1171UpdateNowFromCard);
+                Run("T1172-v101-update-ready-notice", T1172UpdateReadyNotice);
+                Run("T1173-v101-update-ask-at-start", T1173UpdateAskAtStart);
+                Run("T1174-v101-update-getting-mark", T1174UpdateGettingMark);
+                Run("T1175-v101-update-after-work-now", T1175UpdateAfterWorkNow);
+                Run("T1176-v101-update-after-work-waits", T1176UpdateAfterWorkWaits);
+                Run("T1177-v101-update-after-work-saves", T1177UpdateAfterWorkSaves);
+                Run("T1178-v101-update-window-steps", T1178UpdateWindowSteps);
+                Run("T1179-v101-update-window-texts", T1179UpdateWindowTexts);
+                Run("T1180-v101-update-window-real", T1180UpdateWindowReal);
                 Run("T1300-v100-spring-folders", T1300SpringFolders);          // V1.0.0 X3 A
                 Run("T1301-v100-drive-space", T1301DriveSpace);          // V1.0.0 X4 A
+                Run("T1302-v100-support-link", T1302SupportLink);          // V1.0.0 D1-D4 A
+                if (OperatingSystem.IsWindows()) Run("T1303-v100-ai-rules", T1303AiRules);          // V1.0.0 R1-R4 A
                 Run("T799-s683i-every-test-has-a-category", T799EveryTestHasACategory);
             }
         }
@@ -1299,7 +1445,7 @@ internal static partial class Program
     // so the suite runs it as two processes, each with that limit; no limit is raised and every test still runs once.
     // Part 1 is everything before PartTwoFrom (about half the time), part 2 the rest; part 2 also writes part 1's results,
     // so results.txt, measurements.json and results_by_category.txt are for the whole run as before.
-    internal const string PartTwoFrom = "T340-s611-note-pin";
+    internal const string PartTwoFrom = "T568-s650-listen";          // V1.0.0: moved from T340 (part 2 had grown past 2,400 s with VW2 and LN4; the limit is unchanged)
     private static int _part;
     private static bool _inPartTwo;
 
@@ -1554,8 +1700,9 @@ internal static partial class Program
         Func<IReadOnlyList<string>?>? locate = null, TimeSpan? delay = null,
         Func<NotesEnvironment, (Control, AllNotesViewModel)>? createNotes = null,
         DuplexScanPDF.Shell.UI.Records.AppRecords? records = null, Action<string>? openInSystem = null, ICamera? camera = null,
-        Func<string?>? handwritingUserData = null) => new()
+        Func<string?>? handwritingUserData = null, Func<string, bool>? openWebPage = null) => new()
     {
+        OpenWebPage = openWebPage ?? (_ => throw new InvalidOperationException("the tests never open a web page")),          // V1.0.0 (D2 A)
         Records = records,
         OpenInSystem = openInSystem ?? (_ => { }),
         Notes = notes,

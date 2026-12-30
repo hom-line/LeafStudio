@@ -304,6 +304,7 @@
           "DuplexScanPDF.Leaf.Design": "[1.0.0, )",
           "DuplexScanPDF.Notes.UI": "[1.0.0, )",
           "DuplexScanPDF.Translate": "[1.0.0, )",
+          "Leaf Studio Thumbs": "[1.0.0, )",
           "Leaf.AiLink": "[1.0.0, )",
           "Leaf.Bridge": "[1.0.0, )",
           "Leaf.Tools.Engine": "[1.0.0, )",
@@ -324,6 +325,9 @@
           "DuplexScanPDF.Imaging": "[1.0.0, )",
           "DuplexScanPDF.Notes.Core": "[1.0.0, )"
         }
+      },
+      "Leaf Studio Thumbs": {
+        "type": "Project"
       },
       "leaf.agents": {
         "type": "Project",

@@ -68,6 +68,7 @@ public sealed partial class HomeChatViewModel
                 return ask;
             }
             Summary = new ChatSummary(text.Length > ChatSummary.MaxText ? text[..ChatSummary.MaxText] : text, compact.Keep) { Auto = true };
+            Eval?.Sink(new ChatEvalEvent.Compacted());          // S6.LH6
             Save();
             var before = Lines.TakeWhile(l => !ReferenceEquals(l, answer)).ToList();
             Raise(false);

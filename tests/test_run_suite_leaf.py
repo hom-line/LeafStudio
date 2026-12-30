@@ -242,7 +242,7 @@ class Runner(unittest.TestCase):
 
     def test_s62_registry_tests_are_a_shell_item(self):
         # S6.2 (Y9 A): the shell section builds and runs Leaf.Registry.Tests; without .NET it is NOT_RUN, not missing
-        self.assertEqual(S.REGISTRY_ITEM, "Leaf.Registry.Tests (R1-R16)")   # S6.10 (X9 A): R13
+        self.assertEqual(S.REGISTRY_ITEM, "Leaf.Registry.Tests (R1-R17)")   # S6.10 (X9 A): R13; VW0a (W8 A): R17
         self.assertTrue((ROOT / "app" / "Leaf.Registry.Tests" / "Leaf.Registry.Tests.csproj").is_file())
         self.assertTrue((ROOT / "app" / "Leaf.Registry" / "packages.lock.json").is_file())
         source = (ROOT / "tools" / "run_suite.py").read_text(encoding="utf-8")
@@ -329,7 +329,7 @@ class Runner(unittest.TestCase):
     def test_s69_workspace_tests_are_a_shell_item(self):
         # S6.9 (W9 A): the shell section builds and runs Leaf.Workspace.Tests (S6.10, X9 A: the labels grew to WS24, T332;
         # S6.11, E9 A: to WS34, T342; S6.12, G9 A: to WS44, T352)
-        self.assertEqual(S.WORKSPACE_ITEM, "Leaf.Workspace.Tests (WS1-WS117)")
+        self.assertEqual(S.WORKSPACE_ITEM, "Leaf.Workspace.Tests (WS1-WS139)")
         self.assertEqual(S.SHELL_TESTS_ITEM, "Shell.Tests (T1-T729)")
         self.assertTrue((ROOT / "app" / "Leaf.Workspace.Tests" / "Leaf.Workspace.Tests.csproj").is_file())
         for project in ("Leaf.Workspace", "Leaf.Workspace.Tests"):
@@ -346,9 +346,9 @@ class Runner(unittest.TestCase):
 
     def test_s610_file_labels_and_tests(self):
         # S6.10 (X9 A): the labels name the new ranges, the old ones are gone, and the tests they count are there
-        self.assertEqual(S.REGISTRY_ITEM, "Leaf.Registry.Tests (R1-R16)")
+        self.assertEqual(S.REGISTRY_ITEM, "Leaf.Registry.Tests (R1-R17)")
         # (S6.11, E9 A and S6.12, G9 A: the labels grew again; test_s612_workflow_labels_and_tests checks them)
-        self.assertEqual(S.WORKSPACE_ITEM, "Leaf.Workspace.Tests (WS1-WS117)")
+        self.assertEqual(S.WORKSPACE_ITEM, "Leaf.Workspace.Tests (WS1-WS139)")
         self.assertEqual(S.SHELL_TESTS_ITEM, "Shell.Tests (T1-T729)")
         source = (ROOT / "tools" / "run_suite.py").read_text(encoding="utf-8")
         for old in ("Shell.Tests (T1-T322)", "Leaf.Workspace.Tests (WS1-WS12)", "Leaf.Registry.Tests (R1-R12)"):
@@ -367,7 +367,7 @@ class Runner(unittest.TestCase):
 
     def test_s611_note_labels_and_tests(self):
         # S6.11 (E9 A): the labels name the note editor's tests, the old ones are gone, and the tests they count are there
-        self.assertEqual(S.WORKSPACE_ITEM, "Leaf.Workspace.Tests (WS1-WS117)")
+        self.assertEqual(S.WORKSPACE_ITEM, "Leaf.Workspace.Tests (WS1-WS139)")
         self.assertEqual(S.SHELL_TESTS_ITEM, "Shell.Tests (T1-T729)")
         source = (ROOT / "tools" / "run_suite.py").read_text(encoding="utf-8")
         for old in ("Shell.Tests (T1-T332)", "Leaf.Workspace.Tests (WS1-WS24)"):
@@ -386,7 +386,7 @@ class Runner(unittest.TestCase):
 
     def test_s612_workflow_labels_and_tests(self):
         # S6.12 (G9 A): the labels name the 工作流程 tab's tests, the old ones are gone, and the tests they count are there
-        self.assertEqual(S.WORKSPACE_ITEM, "Leaf.Workspace.Tests (WS1-WS117)")
+        self.assertEqual(S.WORKSPACE_ITEM, "Leaf.Workspace.Tests (WS1-WS139)")
         self.assertEqual(S.SHELL_TESTS_ITEM, "Shell.Tests (T1-T729)")
         source = (ROOT / "tools" / "run_suite.py").read_text(encoding="utf-8")
         for old in ("Shell.Tests (T1-T342)", "Leaf.Workspace.Tests (WS1-WS34)"):

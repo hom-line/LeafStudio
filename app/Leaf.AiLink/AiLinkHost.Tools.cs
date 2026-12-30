@@ -71,6 +71,7 @@ public sealed partial class AiLinkHost
         var scope = p.Scope;
         switch (tool)
         {
+            case AiLinkContract.RulesTool: return AiLinkContract.Rules;
             case AiLinkContract.RequestTool: return "This program is already allowed. Ask leaf_scope for the folders it may read, leaf_projects for the Leaf projects.";
             case AiLinkContract.ProjectRequestTool:
             {
@@ -113,22 +114,7 @@ public sealed partial class AiLinkHost
                 if ((string?)args["path"] is not { Length: > 0 } path) return string.Join("\n", scope.Folders.DefaultIfEmpty("(no folder was given to you)"));
                 string folder = Inside(path, scope);
                 if (!Directory.Exists(folder)) throw new No("Not a folder: " + path);
-                var sb = new StringBuilder(folder).AppendLine();
-                int n = 0;
-                foreach (var e in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 }).OrderBy(e => e is FileInfo).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
-                {
-                    if (Bad(e.Name) || e.Attributes.HasFlag(FileAttributes.ReparsePoint) || _forbidden.Any(f => Under(e.FullName, f))) continue;
-                    if (++n > AiLinkContract.MostListed)
-                    {
-                        sb.AppendLine("(more not listed)");
-                        break;
-                    }
-                    sb.Append(e is DirectoryInfo ? "  [folder] " : "  ").Append(e.Name);
-                    if (e is FileInfo fi) sb.Append("  ").Append(fi.Length.ToString(CultureInfo.InvariantCulture)).Append(" bytes");
-                    sb.AppendLine();
-                }
-                Same(folder);          // the folder was not swapped for a link while it was listed
-                return sb.ToString();
+                return Do(() => AiFolderFiles.List(folder, _forbidden));
             }
             case "leaf_read_file": return ReadText(Inside(Must(args, "path"), scope, file: true), (int?)args["startLine"] ?? 1, (int?)args["lines"]);
             case "leaf_file_summary":
@@ -182,25 +168,17 @@ public sealed partial class AiLinkHost
 
     /// <summary>What a piece of text costs in the answer: its UTF-8 bytes, and more for what JSON writes as an escape (Codex review:
     /// the limits are bytes, and the answer must stay under the pipe's line limit).</summary>
-    internal static int Cost(char c) => c < 0x80 ? (c is '"' or '\\' || c < 0x20 ? 6 : 1) : c is >= '\ud800' and <= '\udfff' ? 2 : c < 0x800 ? 2 : 3;
+    internal static int Cost(char c) => AiFolderFiles.Cost(c);
 
-    internal static int Cost(string s)
-    {
-        int n = 0;
-        foreach (char c in s) n += Cost(c);
-        return n;
-    }
+    internal static int Cost(string s) => AiFolderFiles.Cost(s);
 
-    internal static string Cut(string text, int most)
+    internal static string Cut(string text, int most) => AiFolderFiles.Cut(text, most);
+
+    /// <summary>S6.LH5: what AiFolderFiles refuses, as this host's own refusal (the same message).</summary>
+    private static T Do<T>(Func<T> work)
     {
-        int n = 0;
-        for (int i = 0; i < text.Length; i++)
-            if ((n += Cost(text[i])) > most)
-            {
-                if (i > 0 && char.IsHighSurrogate(text[i - 1])) i--;
-                return text[..i] + "\n(cut: more than " + most + " bytes)";
-            }
-        return text;
+        try { return work(); }
+        catch (AiFolderFiles.Refused r) { throw new No(r.Message); }
     }
 
     // ------------------------------------------------------------------ paths
@@ -216,110 +194,22 @@ public sealed partial class AiLinkHost
     }
 
     /// <summary>A name never given: a secret's (keys, .env, .git), or one Windows would read without its trailing dot or space.</summary>
-    private static bool Bad(string part) => AiLinkContract.Secret(part) || part.EndsWith(' ') || part.EndsWith('.') && part is not ("." or "..");
-
-    private static IEnumerable<string> Parts(string full) => full.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries).Skip(1);
+    private static bool Bad(string part) => AiFolderFiles.Bad(part);
 
     /// <summary>A path git names (it may be gone already): inside one of the program's folders, no secret's name in it, not forbidden.
     /// </summary>
-    private bool Listed(string path, AiScope scope)
-    {
-        if (!Path.IsPathFullyQualified(path)) return false;
-        string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        return scope.Folders.Any(f => Under(full, f)) && !_forbidden.Any(f => Under(full, f)) && !Parts(full).Any(Bad);
-    }
+    private bool Listed(string path, AiScope scope) => AiFolderFiles.Listed(path, scope.Folders, _forbidden);
 
-    /// <summary>The path as the disk names it, when it is inside one of the program's folders, through no link, no secret's name and
-    /// no forbidden folder. Codex, Copilot review: checked on the name as given and again on the disk's own name (8.3 names such as
-    /// ENV~1, trailing dots, the real case), every part from the drive down.</summary>
-    internal string Inside(string path, AiScope scope, bool file = false)
-    {
-        if (path.Length > 1024 || !Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal) || path.IndexOf(':', 2) >= 0)
-            throw new No("Give a full path inside a folder you may read (leaf_scope).");
-        string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        string? root = scope.Folders.FirstOrDefault(f => Under(full, f));
-        if (root is null) throw new No("Not yours to read: " + path + ". Ask leaf_scope what you may read.");
-        if (_forbidden.Any(f => Under(full, f)))
-            throw new No("Leaf Studio never gives this folder.");
-        if (path.Split('\\', '/').Any(p => p is ".." or ".") || Parts(full).Any(Bad)) throw new No(Secret);
-        // no link from the given folder down (a link could lead anywhere)
-        string rest = Path.GetRelativePath(root, full), at = root;
-        if (new DirectoryInfo(root) is { Exists: true } top && top.Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new No("The folder is a link: Leaf Studio does not follow links.");
-        if (rest != ".")
-            foreach (string part in rest.Split(Path.DirectorySeparatorChar))
-            {
-                at = Path.Combine(at, part);
-                if ((File.Exists(at) || Directory.Exists(at)) && File.GetAttributes(at).HasFlag(FileAttributes.ReparsePoint)) throw new No("A link: Leaf Studio does not follow links.");
-            }
-        if (file && !File.Exists(full)) throw new No("No such file: " + path);
-        if (!File.Exists(full) && !Directory.Exists(full)) throw new No("No such file or folder: " + path);
-        // the disk's own names, compared with case: a folder may be set to tell "Work" from "work"
-        string real = AiRealPath.Of(full) ?? throw new No("Leaf Studio could not open it.");
-        string realRoot = AiRealPath.Of(root) ?? throw new No("Leaf Studio could not open the folder you were given.");
-        if (!Under(real, realRoot, StringComparison.Ordinal)) throw new No("Not yours to read: " + path + ". Ask leaf_scope what you may read.");
-        if (_forbiddenReal.Any(f => Under(real, f)) || Parts(real).Any(Bad)) throw new No(Secret);
-        return real;
-    }
+    /// <summary>The path as the disk names it, when it is inside one of the program's folders (S6.LH5: <see cref="AiFolderFiles.Inside"/>).</summary>
+    internal string Inside(string path, AiScope scope, bool file = false) => Do(() => AiFolderFiles.Inside(path, scope.Folders, _forbidden, _forbiddenReal, file));
 
-    private const string Secret = "Leaf Studio never gives this file (keys, passwords, .env, .git, its own folders).";
+    private const string Secret = AiFolderFiles.Secret;
 
     /// <summary>The checked path still leads where it led (not swapped for a link while it was read).</summary>
-    private static void Same(string real)
-    {
-        if (!string.Equals(AiRealPath.Of(real), real, StringComparison.Ordinal)) throw new No("It changed while Leaf Studio read it: try again.");
-    }
+    private static void Same(string real) => Do(() => { AiFolderFiles.Same(real); return 0; });
 
-    private static bool Under(string path, string folder, StringComparison how = StringComparison.OrdinalIgnoreCase)
-    {
-        string f = Path.TrimEndingDirectorySeparator(folder);
-        if (string.Equals(path, f, how)) return true;
-        return path.StartsWith(f.EndsWith(Path.DirectorySeparatorChar) ? f : f + Path.DirectorySeparatorChar, how);          // D:\ as a folder too
-    }
+    private static bool Under(string path, string folder, StringComparison how = StringComparison.OrdinalIgnoreCase) => AiFolderFiles.Under(path, folder, how);
 
-    /// <summary>Lines of a text file. Private keys are hidden over the whole file (a block that started before the first line asked
-    /// stays hidden); a line longer than the limit is cut, not skipped for ever.</summary>
-    private static string ReadText(string file, int start, int? lines)
-    {
-        var info = new FileInfo(file);
-        if (info.Length > AiLinkContract.MaxFileToRead) throw new No("Too large to read as text (" + info.Length + " bytes): use leaf_file_summary.");
-        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        if (!string.Equals(AiRealPath.Of(stream.SafeFileHandle), file, StringComparison.Ordinal)) throw new No("It changed while Leaf Studio read it: try again.");
-        byte[] head = new byte[(int)Math.Min(info.Length, 8192)];
-        int got = stream.Read(head, 0, head.Length);
-        if (!AiLinkContract.Utf16(head.AsSpan(0, got)) && Array.IndexOf(head, (byte)0, 0, got) >= 0) throw new No("Not a text file: use leaf_file_summary.");
-        stream.Position = 0;
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        var sb = new StringBuilder();
-        int n = 0, shown = 0, cost = 0, from = Math.Max(1, start), most = Math.Clamp(lines ?? int.MaxValue, 1, 20000);
-        bool cut = false, inKey = false;
-        string? line;
-        while ((line = reader.ReadLine()) is not null)
-        {
-            bool begins = AiLinkContract.KeyBegins(line), ends = AiLinkContract.KeyEnds(line);
-            string said = inKey || begins || ends ? AiLinkContract.Hidden : line;
-            if (begins) inKey = true;
-            if (ends) inKey = false;
-            if (++n < from) continue;
-            if (shown >= most) { cut = true; break; }
-            int c = Cost(said) + 1;
-            if (cost + c > AiLinkContract.MaxRead)
-            {
-                cut = true;
-                if (shown == 0)
-                {
-                    sb.Append(Cut(said, AiLinkContract.MaxRead - 200)).Append(" (this line is longer than " + AiLinkContract.MaxRead + " bytes: only its start)\n");
-                    shown = 1;
-                }
-                break;
-            }
-            sb.Append(said).Append('\n');
-            cost += c;
-            shown++;
-        }
-        // S6.83b: what leaf_file_propose needs to know which version was read
-        stream.Position = 0;
-        string sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
-        string head2 = file + " (lines " + from + "–" + (from + shown - 1) + (cut ? "; more: use startLine " + (from + shown) : "; the end") + "; sha256 " + sha + ")\n";
-        return head2 + sb;
-    }
+    /// <summary>Lines of a text file (S6.LH5: <see cref="AiFolderFiles.ReadText"/>).</summary>
+    private static string ReadText(string file, int start, int? lines) => Do(() => AiFolderFiles.ReadText(file, start, lines));
 }

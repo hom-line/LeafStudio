@@ -105,6 +105,10 @@ public sealed class ShellServices
     /// %LOCALAPPDATA%\Leaf Studio\explorer, or the test kit's. Null = a new folder under <see cref="TempRoot"/> (tests
     /// that do not give one never reach the real folder).</summary>
     public string? ExplorerData { get; init; }
+
+    /// <summary>VW0b (W9, B1 A): the preview cache, %LOCALAPPDATA%\Leaf Studio\cache\preview, or the test kit's. Null = the
+    /// pictures are kept in memory only (tests that do not give one never write a cache).</summary>
+    public string? PreviewData { get; init; }
     /// <summary>S6.61: the 工作台's own folder (the last folders): %LOCALAPPDATA%\Leaf Studio\stem, or the test kit's. Made with the first
     /// thing kept. Null = nothing is kept (the tests that do not give one).</summary>
     public string? StemData { get; init; }
@@ -173,6 +177,8 @@ public sealed class ShellServices
     /// <summary>S4.15: the HTTP handler of Google sync (tests give a fake one; nothing then reaches the network). Null =
     /// GoogleSync.DefaultHttp (no redirects followed). Contract (Claude).</summary>
     public Func<HttpMessageHandler>? SyncHttp { get; init; }
+    /// <summary>V1.0.0 (D2 A): opens the support page in the system browser, after the person pressed 打開 (tests give a fake one).</summary>
+    public Func<string, bool> OpenWebPage { get; init; } = GoogleSync.OpenInBrowser;
     /// <summary>S4.15: opens Google's sign-in page (tests give a fake browser). Null = the system browser.</summary>
     public Func<string, bool>? SyncOpenBrowser { get; init; }
     /// <summary>S4.15: where the Google token is kept, given the token file's path. Null = DPAPI (as Tk).</summary>
@@ -245,6 +251,8 @@ public sealed class ShellServices
             ShellNew = OperatingSystem.IsWindows() ? new UI.Explorer.WindowsShellNewRegistry() : null,
             ExplorerData = kit is not null ? Path.Combine(kit, "explorer")
                 : Path.Combine(DataFolders.Local(DataFolders.LocalAppData()), "explorer"),
+            PreviewData = kit is not null ? Path.Combine(kit, "cache", "preview")          // VW0b (W9, B1 A)
+                : Path.Combine(DataFolders.Local(DataFolders.LocalAppData()), "cache", "preview"),
             StemData = kit is not null ? Path.Combine(kit, "stem")
                 : Path.Combine(DataFolders.Local(DataFolders.LocalAppData()), "stem"),
             // S6.83p: %LOCALAPPDATA%\Leaf Studio\updates, or the test kit's own folder; off until the person turns it on

@@ -104,7 +104,7 @@ public sealed partial class HomeChatViewModel
     // ------------------------------------------------------------------ 6: the model proposes (M6, M7 A)
 
     /// <summary>A conversation's model may propose: memory is not off for it, and there is a place to keep it.</summary>
-    private bool MayPropose => !NoMemory && Memory is not null;
+    private bool MayPropose => !NoMemory && Memory is not null && Eval is not { Memory: false };          // S6.LH6: a case without memory
 
     /// <summary>memory_propose: a card asks; 同意 keeps it (by "ai"), the words may be changed first (a new card asks again).</summary>
     private async Task<(string Result, bool Wrong)> ProposeMemory(ChatCall call, ChatLine answer, CancellationToken stop, int asked)

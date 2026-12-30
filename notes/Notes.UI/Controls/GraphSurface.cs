@@ -25,7 +25,10 @@ public sealed class GraphSurface : Control
     private static readonly FontFamily Font = new("Microsoft JhengHei UI, Microsoft JhengHei, PingFang TC, Noto Sans CJK TC, sans-serif");
     private const double LabelZoomNodes = 160;   // titles for everything when at most this many nodes are visible
 
-    private double _zoom = 1, _camX, _camY;
+    private readonly BoardCamera _cam = new(0.02, 8);          // VW1 C2 A: the camera shared with the whiteboard and the 專案畫布
+    private double _zoom => _cam.Zoom;
+    private double _camX => _cam.X;
+    private double _camY => _cam.Y;
     private int _fittedSet = -1;
     private bool _userMoved;
     private Point? _press;
@@ -114,37 +117,28 @@ public sealed class GraphSurface : Control
         var s = Scene;
         if (s is null || s.Nodes.Length == 0 || Bounds.Width < 2 || Bounds.Height < 2) { InvalidateVisual(); return; }
         double minX = s.X.Min(), maxX = s.X.Max(), minY = s.Y.Min(), maxY = s.Y.Max();
-        double w = Math.Max(maxX - minX, 1), h = Math.Max(maxY - minY, 1);
         // room for titles (about 160 px wide) and the hint line at the bottom
-        _zoom = Math.Clamp(Math.Min(Math.Max(Bounds.Width - 180, 40) / w, Math.Max(Bounds.Height - 90, 40) / h), 0.02, 4);
-        _camX = (minX + maxX) / 2;
-        _camY = (minY + maxY) / 2;
+        _cam.Fit(minX, minY, maxX, maxY, Bounds.Size, 180, 90, 0.02, 4, minScreen: 40);
         InvalidateVisual();
     }
 
     /// <summary>Zoom by <paramref name="factor"/> keeping <paramref name="at"/> (screen point) in place.</summary>
     public void ZoomBy(double factor, Point? at = null)
     {
-        var p = at ?? new Point(Bounds.Width / 2, Bounds.Height / 2);
-        var before = ToWorld(p);
-        _zoom = Math.Clamp(_zoom * factor, 0.02, 8);
-        var after = ToWorld(p);
-        _camX += before.X - after.X;
-        _camY += before.Y - after.Y;
+        _cam.ZoomBy(factor, at, Bounds.Size);
         _userMoved = true;
         InvalidateVisual();
     }
 
     public void PanBy(double dx, double dy)
     {
-        _camX -= dx / _zoom;
-        _camY -= dy / _zoom;
+        _cam.PanBy(dx, dy);
         _userMoved = true;
         InvalidateVisual();
     }
 
-    private Point ToScreen(double x, double y) => new((x - _camX) * _zoom + Bounds.Width / 2, (y - _camY) * _zoom + Bounds.Height / 2);
-    private Point ToWorld(Point p) => new((p.X - Bounds.Width / 2) / _zoom + _camX, (p.Y - Bounds.Height / 2) / _zoom + _camY);
+    private Point ToScreen(double x, double y) => _cam.ToScreen(x, y, Bounds.Size);
+    private Point ToWorld(Point p) => _cam.ToWorld(p, Bounds.Size);
     private static double Radius(GraphSceneNode n) => 4 + Math.Min(n.Degree, 12) * 0.5;
 
     private IBrush Brush(string key, IBrush fallback) =>

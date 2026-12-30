@@ -48,12 +48,14 @@ public sealed class NoteCardViewModel : NotesViewModelBase
         DocumentKind => Tx(Document!.Draft ? "card.kind.draft" : "notes.filter.document"),
         ".tncanvas" => Tx("card.kind.board"),
         ".canvas" => Tx("card.kind.external_board"),
-        ".md" => Tx("card.kind.markdown"),
+        ".md" => IsTemplate ? Tx("card.kind.template") : Tx("card.kind.markdown"),          // LN2 (E9 A)
         ".txt" => Tx("card.kind.text"),
         ".tnpack" => Tx("card.kind.pack"),
         _ => Entry.Kind,
     };
     public bool HasKindLabel => KindLabel.Length > 0;
+    /// <summary>LN2 (E9 A): a Markdown note in a notes folder's Templates\.</summary>
+    public bool IsTemplate => Entry.Kind == ".md" && Entry.Root.Length > 0 && Markdown.MdTemplates.IsTemplate(Entry.Path, [Entry.Root]);
     public int LinkCount => Entry.Links.Count;
     public bool HasLinks => LinkCount > 0;
     public string LinkCountText => LinkCount.ToString(System.Globalization.CultureInfo.InvariantCulture);

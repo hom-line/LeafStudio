@@ -20,6 +20,12 @@
     </Border>
     <ScrollViewer Grid.Row="1" Padding="16,4,16,24">
       <StackPanel Spacing="8" MaxWidth="760" HorizontalAlignment="Left">
+        <!-- LN2 (E10 A): 手寫筆記 or Markdown, remembered -->
+        <StackPanel x:Name="DraftKind" Orientation="Horizontal" Spacing="12" Margin="10,0,0,0">
+          <TextBlock Classes="muted" Text="{Binding T[draft.kind]}" VerticalAlignment="Center" />
+          <RadioButton x:Name="DraftKindNote" GroupName="DraftKind" Content="{Binding T[draft.kind.note]}" IsChecked="{Binding IsNoteKind, Mode=OneWay}" Command="{Binding KindNoteCommand}" />
+          <RadioButton x:Name="DraftKindMarkdown" GroupName="DraftKind" Content="{Binding T[draft.kind.md]}" IsChecked="{Binding IsMarkdown, Mode=OneWay}" Command="{Binding KindMarkdownCommand}" />
+        </StackPanel>
         <TextBlock x:Name="DraftFolder" Classes="muted" Text="{Binding FolderText}" FontSize="{DynamicResource LeafFont12}" TextWrapping="Wrap" Margin="10,0,0,0" />
         <TextBlock x:Name="DraftProblem" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" TextWrapping="Wrap" Foreground="{DynamicResource NcWarn}" />
         <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsSaving}" Width="120" HorizontalAlignment="Left" />

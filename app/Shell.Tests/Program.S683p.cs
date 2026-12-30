@@ -106,7 +106,7 @@ internal static partial class Program
     private static void S683pOnlyGets(S683pWorld w) =>
         True(w.Net.Seen.All(r => r.Method == "GET" && r.Body.Length == 0), "only GETs, nothing sent: " + string.Join(" ", w.Net.Seen.Select(r => r.Method + " " + r.Url)));
 
-    /// <summary>T831 (U1 A): the switch is off at first, 延後 grey with 5 / 15 / 30 天 (15 chosen); 開 first shows where it goes and asks
+    /// <summary>T831 (U1 A): the switch is off at first, 延後 grey with 5 / 15 / 30 天 and (V1.0.1, the user 2026-12-28) 不延後 (15 chosen); 開 first shows where it goes and asks
     /// 同意 (取消 keeps it off); after 同意 it is on and 延後 can be chosen; all of it is kept; nothing went out.</summary>
     private static void T831UpdateSwitch()
     {
@@ -117,7 +117,7 @@ internal static partial class Program
             True(Named<RadioButton>(card, UN.Off).IsChecked == true && !w.Up.On, "off at first");
             var delay = Named<ComboBox>(card, UN.Delay);
             False(delay.IsEnabled, "延後 grey while off");
-            Eq("5 天|15 天|30 天", string.Join("|", delay.Items.OfType<ComboBoxItem>().Select(i => i.Content as string)), "only 5, 15, 30");
+            Eq("5 天|15 天|30 天|不延後", string.Join("|", delay.Items.OfType<ComboBoxItem>().Select(i => i.Content as string)), "only 5, 15, 30 and 不延後");
             Eq(1, delay.SelectedIndex, "15 at first");
             Named<TextBox>(card, UN.Url).Text = S683pList;
             Named<TextBox>(card, UN.Url).RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Enter });

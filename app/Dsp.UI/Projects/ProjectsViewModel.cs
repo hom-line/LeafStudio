@@ -76,7 +76,7 @@ public sealed partial class ProjectsViewModel : ViewModelBase, IDisposable
 
     public ProjectContent? Content { get; private set; }
     public ProjectWork? Work { get; private set; }
-    /// <summary>0 = 檔案, 1 = 來源和成果, 2 = 筆記, 3 = 工作流程 (S6.12), 4 = 畫布（預覽） (<see cref="CanvasTab"/>).</summary>
+    /// <summary>0 = 檔案, 1 = 來源和成果, 2 = 筆記, 3 = 工作流程 (S6.12), 4 = 畫布 (<see cref="CanvasTab"/>, VW1).</summary>
     public int Tab { get; private set; }
     public RootInfo? Root { get; private set; }
     public FolderListing? Listing { get; private set; }
@@ -128,6 +128,13 @@ public sealed partial class ProjectsViewModel : ViewModelBase, IDisposable
     /// <summary>The open note was opened from 所有筆記.</summary>
     public bool CanGoBackToNotes => BackToNotes is not null && _fromNotes is { } id && OpenNote?.Id.Value == id;
 
+    /// <summary>VW1 (C9 A): 在畫布中顯示: the project's 畫布 tab with the card of <paramref name="path"/> (now, or when the page opens).</summary>
+    public Task ShowInCanvasOf(Guid project, string path)
+    {
+        ShowNext(project, "canvas", Guid.Empty, path);
+        return ShowAsked();
+    }
+
     /// <summary>The same, when the page is shown already (a hit of the 檔案 tab's search).</summary>
     public Task ShowNow(Guid project, string? kind, Guid item, Guid? proposal = null)
     {
@@ -154,6 +161,12 @@ public sealed partial class ProjectsViewModel : ViewModelBase, IDisposable
             if (Project?.Id != row.Project.Id) await SelectNow(row);
             else await LoadSelected();             // the item may be newer than the lists shown
             ClearViewed();
+            if (show.Kind == "canvas" && show.Folder is { } where)          // VW1 (C9 A)
+            {
+                await ShowInCanvas(where);
+                Notify();
+                return;
+            }
             if (show.Kind == "run")                // S6.36 (K5 A)
             {
                 await ShowRun(new RunId(show.Item));
@@ -428,7 +441,8 @@ public sealed partial class ProjectsViewModel : ViewModelBase, IDisposable
         if (Tab != was) ClearWorkdir();
         Notify();
         if (Tab == FlowsTab && was != FlowsTab) _ = Working(LoadFlows);
-        if (Tab == CanvasTab && was != CanvasTab) _ = LoadCanvas();          // the 畫布（預覽） tab: built from the folders as they are now
+        if (Tab == CanvasTab && was != CanvasTab) _ = LoadCanvas();          // VW1: the 畫布 tab, worked out from the folders as they are now
+        if (was == CanvasTab && Tab != CanvasTab) LeaveCanvasTab();
     }
 
     public Task AddFolder(string path)
@@ -609,6 +623,7 @@ public sealed partial class ProjectsViewModel : ViewModelBase, IDisposable
         _polling = false;
         _poll.Dispose();
         StopAudio();
+        DisposeCanvas();
         DisposeFiles();
         StopWorker();
         _service?.Dispose();

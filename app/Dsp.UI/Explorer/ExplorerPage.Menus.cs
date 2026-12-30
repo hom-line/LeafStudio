@@ -83,6 +83,7 @@ public sealed partial class ExplorerPage
             if (sel.Count == 1 && sel[0].IsFolder && !_vm.Quick.IsPinned(sel[0].FullPath))
                 keep.Add(Do("pin", "explorer.pin", () => { _vm.Pin(sel[0].FullPath); return Task.CompletedTask; }, letter: 'P'));
             if (_vm.CanAskAi && sel.Any(s => !s.IsFolder)) keep.Add(Do("ask_ai", "explorer.act.ask_ai", () => _vm.AskAi(), letter: 'I'));          // S6.83h (H10 A)
+            if (_vm.CanvasProjectOf() is not null) keep.Add(Do("show_canvas", "explorer.act.show_canvas", () => { _vm.ShowInCanvas(); return Task.CompletedTask; }, letter: 'V'));          // VW1 (C9 A)
             if (NoteItems(Do) is { Count: > 0 } notes) keep.Add(Sub("add_note", "explorer.act.add_note", notes, 'N'));          // S6.83h (H11 A)
             groups.Add(keep);
 

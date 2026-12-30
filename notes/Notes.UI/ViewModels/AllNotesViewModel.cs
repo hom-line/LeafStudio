@@ -39,17 +39,17 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
         _thumbs = new ThumbnailCache(env.ThumbnailDirectory);
         RefreshCommand = new RelayCommand(() => { _ = LoadAsync(); _ = LoadDocumentsAsync(); });
         ToggleMenuCommand = new RelayCommand(() => IsMenuOpen = !IsMenuOpen);
-        OpenGraphCommand = new RelayCommand(() => OpenGraph());
+        OpenGraphCommand = new RelayCommand(() => Leave(() => OpenGraph()));
         ToggleSearchCommand = new RelayCommand(() => { IsSearchOpen = !IsSearchOpen; if (!IsSearchOpen) SearchText = ""; });
         ToggleListModeCommand = new RelayCommand(() => IsListMode = !IsListMode);
         SetFilterCommand = new RelayCommand(p => { if (p is NotesFilter f) Filter = f; else if (Enum.TryParse<NotesFilter>(p as string, out var g)) Filter = g; });
         SetSortCommand = new RelayCommand(p => { if (p is NotesSort s) Sort = s; else if (Enum.TryParse<NotesSort>(p as string, out var t)) Sort = t; });
-        OpenCardCommand = new RelayCommand(p => { if (p is NoteCardViewModel c) Open(c); });
+        OpenCardCommand = new RelayCommand(p => { if (p is NoteCardViewModel c) Leave(() => Open(c)); });
         CloseDetailCommand = new RelayCommand(() => CloseDetail());
         RemoveRootCommand = new RelayCommand(p => { if (p is string r) RemoveRoot(r); });
-        ImportPdfCommand = new RelayCommand(() => OpenImport());
-        OpenExchangeCommand = new RelayCommand(() => OpenExchange());
-        OpenBoardsCommand = new RelayCommand(() => OpenBoards());
+        ImportPdfCommand = new RelayCommand(() => Leave(() => OpenImport()));
+        OpenExchangeCommand = new RelayCommand(() => Leave(() => OpenExchange()));
+        OpenBoardsCommand = new RelayCommand(() => Leave(() => OpenBoards()));
         Roots = new ObservableCollection<string>(env.LoadRoots());
     }
 
@@ -97,7 +97,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     public PdfImportViewModel? Import
     {
         get => _import;
-        private set { var old = _import; if (Set(ref _import, value)) { old?.Dispose(); Raise(nameof(IsImportOpen)); Raise(nameof(IsGridOpen)); } }
+        private set { var old = _import; if (Set(ref _import, value)) { old?.Dispose(); Raise(nameof(IsImportOpen)); Raise(nameof(IsGridOpen)); RaiseKnowledgeFlags(); } }
     }
     public bool IsImportOpen => _import is not null;
 
@@ -106,7 +106,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     public NoteExchangeViewModel? Exchange
     {
         get => _exchange;
-        private set { if (Set(ref _exchange, value)) { Raise(nameof(IsExchangeOpen)); Raise(nameof(IsGridOpen)); } }
+        private set { if (Set(ref _exchange, value)) { Raise(nameof(IsExchangeOpen)); Raise(nameof(IsGridOpen)); RaiseKnowledgeFlags(); } }
     }
     public bool IsExchangeOpen => _exchange is not null;
 
@@ -127,7 +127,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     public GraphViewModel? Graph
     {
         get => _graphVm;
-        private set { var old = _graphVm; if (Set(ref _graphVm, value)) { old?.Dispose(); Raise(nameof(IsGraphOpen)); Raise(nameof(IsGridOpen)); } }
+        private set { var old = _graphVm; if (Set(ref _graphVm, value)) { old?.Dispose(); Raise(nameof(IsGraphOpen)); Raise(nameof(IsGridOpen)); RaiseKnowledgeFlags(); } }
     }
     public bool IsGraphOpen => _graphVm is not null;
 
@@ -136,6 +136,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     {
         Detail = null;
         IsMenuOpen = false;
+        Tasks = null; Leafbase = null;          // LN3
         var vm = new GraphViewModel(this, _entries, Roots, center, maxNodes ?? LinkGraph.DefaultMaxDocuments) { Language = Language };
         Graph = vm;
         return vm;
@@ -148,7 +149,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     {
         var graph = _graphVm;
         _graphVm = null;          // kept, not disposed
-        Raise(nameof(Graph)); Raise(nameof(IsGraphOpen)); Raise(nameof(IsGridOpen));
+        Raise(nameof(Graph)); Raise(nameof(IsGraphOpen)); Raise(nameof(IsGridOpen)); RaiseKnowledgeFlags();
         OpenEntry(entry);
         DropGraphBehind();
         _graphBehind = graph;
@@ -251,7 +252,9 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     private GraphViewModel? _graphBehind;
 
     /// <summary>The note page's 返回: back to the graph it was opened from (same place, zoom and filters), else to all notes.</summary>
-    public void CloseDetail()
+    public void CloseDetail() => Leave(CloseDetailNow);
+
+    private void CloseDetailNow()
     {
         var behind = _graphBehind;
         var from = _detail?.Entry.DocumentId;
@@ -289,7 +292,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     /// <summary>The note page for a window of its own (read only; 返回 closes that window).</summary>
     public NoteDetailViewModel DetailForWindow(NoteIndexEntry entry, Action close) => new(entry, this, _env, _thumbs, close) { Language = Language };
     public bool IsDetailOpen => _detail is not null;
-    public bool IsGridOpen => _detail is null && _import is null && _exchange is null && _graphVm is null && _boards is null && _canvas is null && _draft is null;
+    public bool IsGridOpen => _detail is null && _import is null && _exchange is null && _graphVm is null && _boards is null && _canvas is null && _draft is null && _tasks is null && _leafbase is null && _doctor is null;
 
     // ------------------------------------------------------------ N5: whiteboards
     private BoardListViewModel? _boards;
@@ -297,7 +300,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     public BoardListViewModel? Boards
     {
         get => _boards;
-        private set { if (Set(ref _boards, value)) { Raise(nameof(IsBoardsOpen)); Raise(nameof(IsGridOpen)); } }
+        private set { if (Set(ref _boards, value)) { Raise(nameof(IsBoardsOpen)); Raise(nameof(IsGridOpen)); RaiseKnowledgeFlags(); } }
     }
     public bool IsBoardsOpen => _boards is not null && _canvas is null && _detail is null;
     /// <summary>The open board. A note opened from it shows on top; back from the note returns to the board.</summary>
@@ -311,7 +314,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
 
     private void RaiseBoardFlags()
     {
-        Raise(nameof(IsCanvasOpen)); Raise(nameof(IsBoardsOpen)); Raise(nameof(IsGridOpen));
+        Raise(nameof(IsCanvasOpen)); Raise(nameof(IsBoardsOpen)); Raise(nameof(IsGridOpen)); RaiseKnowledgeFlags();
     }
 
     /// <summary>☰ 白板: the boards found in the notes folders, and "新白板".</summary>
@@ -319,6 +322,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     {
         Detail = null; Graph = null; Import = null;
         IsMenuOpen = false;
+        Tasks = null; Leafbase = null;          // LN3
         var vm = new BoardListViewModel(this) { Language = Language };
         Boards = vm;
         return vm;
@@ -423,7 +427,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
             // LN1: a watcher rescan that finds the same notes leaves the card list alone (rebuilding it would close an
             // open card menu and drop the cards under the pointer)
             bool same = fromWatcher && SameCards(refresh.Entries);
-            if (same) _entries = refresh.Entries; else SetEntries(refresh.Entries);
+            if (same) _entries = refresh.Entries; else { SetEntries(refresh.Entries); CheckOpenNote(); }
             Watch(roots);
             if (refresh.Reloaded > 0) SetStatus("notes.status.updated", refresh.Reloaded); else StatusText = "";
             if (!same)
@@ -459,6 +463,7 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
         foreach (var kv in next) _cards[kv.Key] = kv.Value;
         PaintCards();
         ApplyView();
+        KnowledgeEntriesChanged();          // LN3
     }
 
     /// <summary>S6.83l (K9 A): each note card gets its group's colour, the same as in the notes graph (and its colours
@@ -608,7 +613,10 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
         Detail = new NoteDetailViewModel(card.Entry, this, _env, _thumbs) { Language = Language };
     }
 
-    internal void OpenEntry(NoteIndexEntry entry) => Detail = new NoteDetailViewModel(entry, this, _env, _thumbs) { Language = Language };
+    internal void OpenEntry(NoteIndexEntry entry) => Leave(() => Detail = new NoteDetailViewModel(entry, this, _env, _thumbs) { Language = Language });
+
+    /// <summary>After a save: the note is written, so open it again without asking.</summary>
+    private void OpenEntryNow(NoteIndexEntry entry) => Detail = new NoteDetailViewModel(entry, this, _env, _thumbs) { Language = Language };
 
     /// <summary>S4.10 R6: the open screens and every card follow the language in place.</summary>
     protected override void OnLanguageChanged()
@@ -621,6 +629,10 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
         if (Boards is not null) Boards.Language = Language;
         if (Canvas is not null) Canvas.Language = Language;
         if (Draft is not null) Draft.Language = Language;          // S6.83l
+        if (Tasks is not null) Tasks.Language = Language;          // LN3
+        if (Leafbase is not null) Leafbase.Language = Language;
+        if (Doctor is not null) Doctor.Language = Language;          // LN4
+        if (Backup is not null) Backup.Language = Language;
         PaintCards();          // S6.83l: the group names
     }
 
@@ -665,9 +677,9 @@ public sealed partial class AllNotesViewModel : NotesViewModelBase, IDisposable
     internal async Task ReopenAfterSaveAsync(Guid documentId, string notice, Notes.Edit.NoteWriteResult? result, bool stayIfMissing = false)
     {
         await RescanAsync();
-        if (_entries.FirstOrDefault(e => e.IsVerifiedNote && e.DocumentId == documentId) is { } entry)
+        if (_entries.FirstOrDefault(e => e.IsLinkedNote && e.DocumentId == documentId) is { } entry)
         {
-            OpenEntry(entry);
+            OpenEntryNow(entry);
             if (Detail is { } d) d.Notice = notice;
         }
         else if (!stayIfMissing) Detail = null;

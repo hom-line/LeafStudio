@@ -92,6 +92,18 @@ public sealed class SearchViewModel(GlobalSearch search, Action<FoundItem> open)
 
     public void ChooseSelected() => Choose(Choices.ElementAtOrDefault(Selected));
 
+    /// <summary>VW2a (D5 A): Ctrl+Enter on a file in a project: 在畫布中顯示. It answers whether it took the item (null: not offered,
+    /// 實驗功能 off).</summary>
+    public Func<FoundItem, bool>? InCanvas { get; set; }
+
+    /// <summary>VW2a (D5 A): Ctrl+Enter: the chosen file on its project's 畫布 (nothing happens for what is not a project's file).</summary>
+    public void ChooseSelectedInCanvas()
+    {
+        if (Choices.ElementAtOrDefault(Selected) is not { } item || InCanvas is not { } inCanvas) return;
+        Close();
+        if (!inCanvas(item)) Open();
+    }
+
     private async void Start(TimeSpan delay)
     {
         _run.Cancel();

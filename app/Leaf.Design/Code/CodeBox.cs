@@ -105,7 +105,7 @@ public sealed class CodeBox : UserControl
     private static bool s_styled;
 
     /// <summary>The editor's look, once for the whole program (the notes centre on its own has no workbench to bring it).</summary>
-    private static void EnsureStyles()
+    internal static void EnsureStyles()
     {
         if (s_styled || Application.Current is not { } app) return;
         s_styled = true;

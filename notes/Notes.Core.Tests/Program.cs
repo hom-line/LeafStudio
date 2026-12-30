@@ -97,6 +97,9 @@ internal static partial class Program
             Run("audio-mci-short-path", MciShortPath);
             Run("engine-lock-check", EngineLockCheck);
             RunMarkdown();          // LN1
+            RunMarkdownEdit();          // LN2
+            RunKnowledge();          // LN3
+            RunHistory();          // LN4
             var check = File.Exists(worker) && File.Exists(lockPath) ? EngineLock.Check(worker, lockPath) : null;
             if (check is null || !check.Verified || !Directory.Exists(fixtures))
             {
@@ -1527,7 +1530,7 @@ internal static partial class Program
         Bad(d => d.Nodes.Add(new CanvasNode { Id = "n1", Kind = "text", Text = "dup" }), "duplicate node id");
         Bad(d => d.Nodes.Add(new CanvasNode { Id = "z", Kind = "script" }), "unknown kind");
         Bad(d => d.Nodes[3].X = double.NaN, "NaN");
-        Bad(d => d.Format = "dsp.canvas/2", "format version");
+        Bad(d => d.Format = "dsp.canvas/3", "format version");          // VW1 (C7 A, the user 2026-12-29): /2 is a real format now, so an unknown one
         Throws<ArgumentException>(() => CanvasArchive.Save(doc, Path.Combine(dir, "x.canvas"), assets), "wrong extension");
         Eq(0, Directory.GetFiles(dir, "*.tmp", SearchOption.AllDirectories).Length + Directory.GetFiles(dir, ".*").Length, "no temp files left");
     }

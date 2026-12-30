@@ -59,6 +59,7 @@ public sealed partial class ExplorerViewModel
     {
         bool other = scope?.Project != Scope?.Project;
         Ops = OpsFor(scope);
+        WatchProject(scope);
         if (other)
         {
             _back.Clear();
@@ -76,31 +77,51 @@ public sealed partial class ExplorerViewModel
         else Notify();
     }
 
+    // ------------------------------------------------------------------ VW0a (W3 A): the whole project, watched while its 檔案 tab is open
+
+    private IDisposable? _projectWatch;
+    private (Guid Project, string Roots)? _projectWatched;
+
+    /// <summary>Whether this view holds a watcher of its project's folders (tests).</summary>
+    public bool WatchingProject => _projectWatch is not null;
+
+    private void WatchProject(ExplorerScope? scope)
+    {
+        if (_s.Watchers is not { } watchers || _disposed) return;
+        var roots = scope?.Roots.Select(r => r.Path).ToList() ?? [];
+        (Guid, string)? key = scope is null || roots.Count == 0 ? null : (scope.Project, string.Join("|", roots.Order(StringComparer.OrdinalIgnoreCase)));
+        if (key == _projectWatched) return;
+        StopProjectWatch();
+        if (key is null) return;
+        _projectWatch = watchers.Open(scope!.Project, roots);
+        _projectWatched = key;
+    }
+
+    private void StopProjectWatch()
+    {
+        _projectWatch?.Dispose();
+        _projectWatch = null;
+        _projectWatched = null;
+    }
+
     private bool Outside(string? folder) => InProject && (folder is null || Scope?.RootOf(folder) is null);
 
-    private ExplorerOps OpsFor(ExplorerScope? scope, ExplorerScope? from = null) => new(
-        new ExplorerPolicy(_s.Places, Grants, () => _s.Projects?.Folders.Select(f => (f.Path, f.Writable)).ToList() ?? []) { Scope = scope, From = from },
-        _s.RecycleBin, _s.DataFolder, _s.Projects is { } p ? p.InUse : null, null, _s.Clock)
-    { ProjectRecord = _s.Projects is { } q ? q.Record : null };
+    private ExplorerOps OpsFor(ExplorerScope? scope, ExplorerScope? from = null) => Changes.For(scope, from);
 
     /// <summary>Runs a change on a pool thread, with the project folders as the catalog has them now. In the project view
     /// with that one project to the end, also when another one is opened meanwhile. <paramref name="from"/>: the project
     /// whose view the items were cut in.</summary>
-    private async Task<TResult> Change<TResult>(Func<ExplorerOps, TResult> work, ExplorerScope? from = null)
+    private async Task<TResult> Change<TResult>(Func<ExplorerOps, TResult> work, ExplorerScope? from = null, string by = LeafFileChanges.ByExplorer)
     {
         var scope = Scope;
-        var result = await Busy(() => work(OpsNow(scope, from)));
+        if (_forCanvas) by = LeafFileChanges.ByCanvas;
+        var result = await Busy(() => work(OpsNow(scope, from, by)));
         Did?.Invoke();
         return result;
     }
 
     /// <summary>Reads the catalog again. Call off the UI thread.</summary>
-    private ExplorerOps OpsNow(ExplorerScope? scope, ExplorerScope? from)
-    {
-        _s.Projects?.Reload();
-        ExplorerScope? Now(ExplorerScope? s) => s is null ? null : _s.Projects?.Now(s) ?? s with { Archived = true };
-        return OpsFor(Now(scope), Now(from));
-    }
+    private ExplorerOps OpsNow(ExplorerScope? scope, ExplorerScope? from, string by = LeafFileChanges.ByExplorer) => Changes.Now(scope, from, by);
 
     /// <summary>Why <paramref name="folder"/> (null: the one shown) can only be looked at.</summary>
     public string WhyReadOnly(string? folder) => Scope is { } s && (folder ?? Folder) is { } f && s.RootOf(f) is not null
@@ -109,6 +130,7 @@ public sealed partial class ExplorerViewModel
     private ExplorerPreview ProjectPreview(ExplorerScopeRoot root, ExplorerItem item, string info, CancellationToken cancel)
     {
         if (item.Kind == ExplorerKind.Pdf) return new ExplorerPreview("pdf", item, info);
+        if (item.Kind == ExplorerKind.Image && HasPreviews) return new ExplorerPreview("image", item, info);          // VW0b (B3 A): the service, after the checks
         if (_s.Projects?.Preview(root, item, cancel) is not { } p) return new ExplorerPreview("info", item, info);
         cancel.ThrowIfCancellationRequested();
         var picture = p.Image is { } bytes ? global::DuplexScanPDF.Shell.UI.Projects.ProjectsViewModel.Decode(bytes) : null;

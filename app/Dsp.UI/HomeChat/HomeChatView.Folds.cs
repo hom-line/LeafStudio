@@ -11,7 +11,9 @@ public sealed partial class HomeChatView
     /// <summary>The keys kept in the settings ("Folded").</summary>
     public static class Folds
     {
-        public const string Recent = "chat.recent", Tools = "chat.tools", Footer = "chat.footer";
+        public const string Recent = "chat.recent", Tools = "chat.tools", Footer = "chat.footer",
+            // ACCOUNT_MENU A1: the menu above the account row is not kept open (kept open, the default, is as before)
+            Unpinned = "chat.footer.unpinned";
     }
 
     private readonly HashSet<string> _foldedHere = new(StringComparer.Ordinal);

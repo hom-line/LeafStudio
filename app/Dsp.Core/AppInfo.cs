@@ -21,6 +21,14 @@ public static class AppInfo
     public const string ModelAuthor = "YuYu2247";
     public const string ModelPage = "https://huggingface.co/YuYu2247/Leaf-S1-2B";
 
+    /// <summary>V1.0.0 (D1-D4 A; the user's links 2026-12-30): the support (打賞) pages, each opened only when its 打開 is pressed on
+    /// 設定 → 關於's confirm card. Nothing is sent: the browser only opens the address.</summary>
+    public static readonly IReadOnlyList<(string Name, string Url)> DonateLinks =
+    [
+        ("Ko-fi", "https://ko-fi.com/homline"),
+        ("NOWPayments", "https://nowpayments.io/donation/homline"),
+    ];
+
     /// <summary>V1.0.0 (R9 A): where 自動更新 looks for the version list unless the person typed another address.</summary>
     public const string UpdateUrl = "https://github.com/hom-line/LeafStudio/releases/latest/download/updates.json";
 

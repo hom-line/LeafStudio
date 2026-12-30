@@ -79,6 +79,7 @@ public sealed partial class WorkbenchViewModel
     public async Task<bool> Accept(AiProposal p)
     {
         bool written = false;
+        string? stampWritten = null;
         await Work(async () =>
         {
             if (AcceptProblem(p) is { } problem)
@@ -109,8 +110,9 @@ public sealed partial class WorkbenchViewModel
                 string label = "AI 提案之前（" + p.Program + "）";
                 try
                 {
-                    await Task.Run(() => person.SaveFileAsync(root, p.Path, text, p.BaseStamp, _ending.Token, label));
+                    string now = await Task.Run(() => person.SaveFileAsync(root, p.Path, text, p.BaseStamp, _ending.Token, label));
                     written = true;
+                    stampWritten = now;
                 }
                 catch (Exception e) when (e is FileChangedOutsideException or NotUtf8Exception)
                 {
@@ -120,6 +122,7 @@ public sealed partial class WorkbenchViewModel
                 }
                 if (!ai.Accepted(p.Id)) Say(T("workbench.ai.gone"));          // decided in another Leaf Studio meanwhile; it is written all the same
                 else Say(Say("workbench.ai.written", Path.GetFileName(p.Path)));
+                if (stampWritten is not null) ai.Written(p.Id, stampWritten);          // S6.LH5 (G6 A)
             }
             catch (Exception e) when (Expected(e)) { Say(Wrong(e)); }
             finally

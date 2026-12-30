@@ -77,7 +77,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
                 services.UpdateKey ?? AppInfo.UpdatePublicKey, services.UpdateDefaultUrl);
             if (services.UpdateStartDelay is { } first) _ = LookForUpdates(Updates, first, services.UpdateLookEvery, _updateCancel.Token);
             // S6.83q (Q1-Q12 A): installing, going back; what LeafUpdate did last time is said once
-            Installer = new Update.UpdateInstaller(Updates, services.UpdateApp ?? AppContext.BaseDirectory, updates, services.UpdateLaunch, T);
+            Installer = new Update.UpdateInstaller(Updates, services.UpdateApp ?? AppContext.BaseDirectory, updates, services.UpdateLaunch, T, () => UiLanguages.IsRtl(Language));
             UpdateMessage = Installer.TakeResult();
         }
         // S4.15: account and sync (off until the user turns it on); files shared with the Tk version (D196 A)
@@ -399,6 +399,14 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         Navigate(ProjectsKey);
     }
 
+    /// <summary>VW1 (C9 A): 在畫布中顯示: the 專案 page on the project's 畫布, with the card of <paramref name="path"/>.</summary>
+    private void ShowInCanvas(Guid project, string path)
+    {
+        Projects ??= NewProjects();
+        Navigate(ProjectsKey);
+        _ = Projects.ShowInCanvasOf(project, path);
+    }
+
     /// <summary>S6.29 (F4 A): a 文件筆記 of 所有筆記, in its project's editor.</summary>
     private void OpenProjectNote(Guid project, Guid note)
     {
@@ -444,6 +452,18 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         return problems;
     }
     private readonly Explorer.ExplorerHeld _held = new();
+    private readonly Explorer.ExplorerHistory _fileHistory = new();
+    private readonly Explorer.ProjectWatchers _projectWatchers = new();
+    private Explorer.FileIdKeeper? _fileIds;
+
+    /// <summary>VW0a (W1-W5 A): the projects' file IDs, followed while a project's folders are watched.</summary>
+    internal Explorer.FileIdKeeper FileIds => _fileIds ??= new Explorer.FileIdKeeper(ProjectFiles, _projectWatchers);
+
+    private Preview.PreviewService? _previews;
+
+    /// <summary>VW0b (W9, W10 A): the 檔案總管's pictures, made in the background and kept (on disk only for project files, B1 A).</summary>
+    internal Preview.PreviewService Previews => _previews ??= new Preview.PreviewService(_services.PreviewData, () => _services.Notes.Engine.Get(), () => _algo,
+        new Preview.ThumbsHelper(Path.Combine(_services.TempRoot, "LeafStudio-thumbs-" + Environment.ProcessId)));
 
     /// <summary>The services of the files view, and (with <paramref name="project"/>) of the project view's 檔案 tab. Both
     /// share every record.</summary>
@@ -475,6 +495,12 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         Grants = _grants ??= new Explorer.GrantStore(ExplorerData),
         Views = _views ??= new Explorer.ViewModeStore(ExplorerData),
         Options = _options ??= new Explorer.ExplorerOptionsStore(ExplorerData),          // S6.83h (H5 A): one set for every window
+        History = _fileHistory,          // VW0a (W6 A): one 復原 list for every window
+        Watchers = _projectWatchers,          // VW0a (W3 A)
+        FileIds = FileIds,          // VW0a (W1-W5 A)
+        Previews = Previews,          // VW0b (W9 A, B3 A)
+        ShowInCanvas = ShowInCanvas,          // VW1 (C9 A)
+        CanvasOn = () => Prefs.CanvasPreview,
         OpenInNewWindow = p => NewExplorerWindowAt?.Invoke(p),          // S6.83h (H7 A)
         OpenTerminalAt = p =>          // S6.83h (H9 A): the 工作台 with the folder, its terminal open
         {
@@ -509,6 +535,8 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         Chat = Chat,
         Sections = Sections,
         CreateFiles = p => new Explorer.ExplorerViewModel(T, NewExplorerServices(p)),
+        CanvasWatchers = _projectWatchers,          // VW1 (spec 3)
+        CanvasFileIds = FileIds,
         DeleteLog = Path.Combine(ExplorerData, "operations.jsonl"),
     };
 
@@ -520,6 +548,8 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     /// <summary>S4.13a: opens a file or folder with Windows' default program (<see cref="ShellServices.OpenInSystem"/>).</summary>
     internal Action<string> OpenInSystem => _services.OpenInSystem;
+    /// <summary>V1.0.0 (D2 A): opens a web page in the system browser (<see cref="ShellServices.OpenWebPage"/>).</summary>
+    internal Func<string, bool> OpenWebPage => _services.OpenWebPage;
 
     /// <summary>S4.13a spec 2.7: the engine's status code for the diagnostics (null = OK); only a code, never a message
     /// that could hold a path.</summary>
@@ -594,7 +624,18 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>搜尋全部 (G1 A), made when it is first needed. It also reads 最近 for the home page.</summary>
     public Search.SearchViewModel Search => _search ??= new Search.SearchViewModel(new Search.GlobalSearch(ProjectFiles, DocumentNotes,
         new HandwrittenSearch(_services.Notes), _services.Notes, Quick, _services.Records?.History)
-        { Texts = Texts }, OpenFound);
+        { Texts = Texts }, OpenFound) { InCanvas = SearchInCanvas };
+
+    /// <summary>VW2a (D5 A): Ctrl+Enter in 搜尋全部: a file in a project folder on that project's 畫布 (only with 實驗功能 on).</summary>
+    private bool SearchInCanvas(global::DuplexScanPDF.Shell.UI.Search.FoundItem item)
+    {
+        if (!Prefs.CanvasPreview || item.Path is not { Length: > 0 } path
+            || item.Kind is not (global::DuplexScanPDF.Shell.UI.Search.FoundKind.File or global::DuplexScanPDF.Shell.UI.Search.FoundKind.Source or global::DuplexScanPDF.Shell.UI.Search.FoundKind.Artifact)) return false;
+        Guid? project = item.Project != Guid.Empty ? item.Project : ProjectFiles.ProjectOf(path)?.Id;
+        if (project is not { } id) return false;
+        ShowInCanvas(id, path);
+        return true;
+    }
 
     private Search.ContentReader? _texts;
     private bool? _searchText;
@@ -701,6 +742,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         public bool Accepted(Guid id) => _source?.DecideFile(id, leafcore::Leaf.Bridge.AiProposalState.Accepted, null) == true;
         public bool Refused(Guid id) => _source?.DecideFile(id, leafcore::Leaf.Bridge.AiProposalState.Refused, null) == true;
         public void Void(Guid id, string why) => _source?.DecideFile(id, leafcore::Leaf.Bridge.AiProposalState.Void, why);
+        public void Written(Guid id, string stamp) => _source?.Files?.SetWritten(id, stamp);          // S6.LH5
     }
 
     private HomeChat.HomeChatViewModel? _homeChat;
@@ -718,11 +760,14 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             {
                 ModelsFolder = _services.ChatModels ?? DuplexScanPDF.Shell.UI.HomeChat.LlamaRuntime.LocateModels(),
                 Tools = new Chat.ChatBridgeTools(this),
+                Workbench = new Chat.ShellChatWorkbench(this),          // S6.LH5
                 Words = T,
             };
             // S6.72 (K2 A): from the start LeafStem's programs follow 允許執行命令和 MCP 伺服器
             _homeChat.Changed += _ => SyncRun();
             SyncRun();
+            // ACCOUNT_MENU A7 (user: 「聊天筆記也自動」): a conversation written here syncs a few seconds later, when sync is on
+            _homeChat.SavedHere += () => Sync?.AfterChange();
             return _homeChat;
         }
     }
@@ -1017,6 +1062,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             NotesView = view;
             Notes = vm;
             vm.OpenInNewWindow = entry => NoteWindowRequested?.Invoke(entry);          // S6.83j J8
+            vm.OpenInWorkbench = path => OpenOnStart(path);          // LN2 (E1 A): 在工作台打開
             // S6.29 (F1 A): the projects' 文件筆記 are in the same list
             vm.ProjectNotes = DocumentNotes;
             // S6.30 (G5 A): an opened note or board is one of 最近
@@ -1025,6 +1071,10 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
                 if (e.PropertyName == nameof(AllNotesViewModel.Detail) && vm.Detail is { } open) Quick.NoteFile(open.Entry.Path);
             };
             vm.CanvasOpened += board => Quick.NoteFile(board.Path);
+            // ACCOUNT_MENU A7 (user: 「聊天筆記也自動」): a note saved, made or restored here syncs a few seconds later, when sync is on
+            vm.SaveFinished += r => { if (r.Written > 0) Sync?.AfterChange(); };
+            vm.NoteCreated += _ => Sync?.AfterChange();
+            vm.RestoreFinished += _ => Sync?.AfterChange();
             NotesCreated++;
         }
         if (key == TranslateKey) EnsureTranslate();
@@ -1311,6 +1361,20 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         Dispatcher.UIThread.Post(() => { if (!_disposed) a(); });
     }
 
+    /// <summary>V1.0.1 (U5 A): work that goes on now: an export, OCR, removing a background, translating, a project's run,
+    /// copying in 檔案總管, an import, a recording or a save, a notebook cell, Leaf Chat answering, a download of 自動更新.
+    /// Only running work: what is not saved is saved before the update (ShellView).</summary>
+    public bool WorkRuns() =>
+        Collection?.Busy == true || Repair?.Busy == true || Edit?.PdfTools?.Busy == true || Report?.Busy == true
+        || Restore is { } r && (r.Busy || r.BackgroundRemovalInProgress) || Translate?.Busy == true || Projects?.Busy == true
+        || Explorer is { Working: > 0 } || Workbench?.Busy == true || _chat?.Busy == true || Updates?.Busy == true
+        || Notes is { } n && (n.Import is { IsBusy: true } || n.Exchange is { IsBusy: true }
+            || n.Detail is { } d && (d.IsRecording || d.IsSaving || d.InkEditor is { IsSaving: true }))
+        || MoreWork?.Invoke() == true;
+
+    /// <summary>Other work that counts for <see cref="WorkRuns"/> (the tests).</summary>
+    public Func<bool>? MoreWork { get; set; }
+
     /// <summary>S6.83p: 自動更新 (null: not given, the tests that do not use it).</summary>
     public Update.AutoUpdater? Updates { get; }
     private readonly CancellationTokenSource _updateCancel = new();
@@ -1385,6 +1449,9 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         Translate?.Dispose();
         Report?.Dispose();
         Projects?.Dispose();
+        _fileIds?.Dispose();
+        _previews?.Dispose();
+        _projectWatchers.Dispose();          // VW0a
         Explorer?.Dispose();
         Workbench?.Dispose();
         _explorerProjects?.Dispose();

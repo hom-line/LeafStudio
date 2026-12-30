@@ -106,6 +106,12 @@ internal static partial class Program
         Pump(() => true);
     }
 
+    /// <summary>T129 failure text only: the visible message windows' text, not pressed.</summary>
+    private static string Texts415(Window owner) =>
+        string.Join(" | ", owner.OwnedWindows.Where(w => w.IsVisible).SelectMany(w =>
+            w.GetVisualDescendants().OfType<SelectableTextBlock>().Where(t => t.Name == SyncNames.MessageText).Select(t => w.Name + ": " + t.Text)
+            .Concat(new[] { Texts415(w) }.Where(x => x.Length > 0))));
+
     /// <summary>Closes the message window and returns its text.</summary>
     private static string Message415(Window owner, double seconds = 15)
     {
@@ -259,7 +265,7 @@ internal static partial class Program
             stop = Wait415(panel, SyncNames.StopWindow);
             Click415(stop, SyncNames.StopNo);
             try { Pump(() => new SyncSettings(settings.FilePath).Provider == "none" && Need415<TextBlock>(panel, SyncNames.Status).Text == "同步：未開啟", 10); }
-            catch (TimeoutException) { throw new InvalidOperationException($"stop no: stop window visible {stop.IsVisible}, owned [{string.Join(",", panel.OwnedWindows.Select(w => w.Name + ":" + w.IsVisible))}], calls {((AccountSyncWindow)panel).StopCalls}, status {Need415<TextBlock>(panel, SyncNames.Status).Text}, settings {File.ReadAllText(settings.FilePath)}"); }
+            catch (TimeoutException) { throw new InvalidOperationException($"stop no: stop window visible {stop.IsVisible}, owned [{string.Join(",", panel.OwnedWindows.Select(w => w.Name + ":" + w.IsVisible))}], calls {((AccountSyncWindow)panel).StopCalls}, status {Need415<TextBlock>(panel, SyncNames.Status).Text}, messages [{Texts415(panel)}], toast {view.ToastText}, last {Need415<TextBlock>(panel, SyncNames.Last).Text}, settings {File.ReadAllText(settings.FilePath)}"); }
             True(File.Exists(syncFile), "否 keeps the sync file");
             sync.SaveContents(new Dictionary<string, bool>(), start: true, folderProvider: remote);
             Pump(() => Need415<Button>(panel, SyncNames.Stop).IsEnabled, 5);
@@ -268,7 +274,7 @@ internal static partial class Program
             catch (TimeoutException) { throw new InvalidOperationException($"third stop: owned [{string.Join(",", panel.OwnedWindows.Select(w => w.Name + ":" + w.IsVisible))}], panel enabled {panel.IsEnabled}, stop calls {((AccountSyncWindow)panel).StopCalls}, settings {File.ReadAllText(settings.FilePath)}"); }
             Click415(stop, SyncNames.StopYes);
             try { Pump(() => new SyncSettings(settings.FilePath).Provider == "none" && !File.Exists(syncFile), 10); }
-            catch (TimeoutException) { throw new InvalidOperationException($"stop yes: stop window visible {stop.IsVisible}, owned [{string.Join(",", panel.OwnedWindows.Select(w => w.Name + ":" + w.IsVisible))}], file {File.Exists(syncFile)}, settings {File.ReadAllText(settings.FilePath)}"); }
+            catch (TimeoutException) { throw new InvalidOperationException($"stop yes: stop window visible {stop.IsVisible}, owned [{string.Join(",", panel.OwnedWindows.Select(w => w.Name + ":" + w.IsVisible))}], file {File.Exists(syncFile)}, messages [{Texts415(panel)}], toast {view.ToastText}, last {Need415<TextBlock>(panel, SyncNames.Last).Text}, settings {File.ReadAllText(settings.FilePath)}"); }
 
             // Google without a client: Tk's window; a web client is refused; a Desktop app client is installed
             Click415(panel, SyncNames.Google);

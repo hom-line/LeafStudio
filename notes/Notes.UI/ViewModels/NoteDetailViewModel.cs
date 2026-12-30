@@ -32,6 +32,12 @@ public sealed class LinkItem(string title, string context, NoteIndexEntry? targe
     public bool IsUnresolved => Target is null && !Ambiguous;
     public bool CanClick => !Ambiguous;
     public string Tip => IsUnresolved ? Tx("detail.link.create.tip") : Context;
+    private bool _checked;
+    /// <summary>LN2 (E11 A): an unlinked mention, ticked for 轉成連結.</summary>
+    public UnlinkedMention? Mention { get; init; }
+    public bool IsMention => Mention is not null;
+    public bool IsChecked { get => _checked; set { if (Set(ref _checked, value)) CheckedChanged?.Invoke(); } }
+    internal Action? CheckedChanged { get; set; }
     public string Display => IsResolved ? Title
         : Ambiguous ? Tx("detail.link.ambiguous", Title)
         : Tx("detail.link.missing", Title);
@@ -41,7 +47,7 @@ public sealed class LinkItem(string title, string context, NoteIndexEntry? targe
 /// otherwise nothing is shown except the reason. N3 (NC-D13 A): "編輯文字" edits only the title and each page's
 /// continuous text, with <c>[[</c> suggestions; saving goes through <see cref="NoteTextWriter"/> (restore point,
 /// read-back check) and a changed title offers to update the other notes' links (NC-D4).</summary>
-public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
+public sealed partial class NoteDetailViewModel : NotesViewModelBase, IDisposable
 {
     private readonly CancellationTokenSource _cancel = new();
     private readonly AllNotesViewModel _owner;
@@ -73,12 +79,13 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
         {
             if (p is LinkItem { Target: { } t }) owner.OpenEntry(t);
             else if (p is LinkItem { IsUnresolved: true } u) PendingCreate = u.Title;
+            else if (p is LinkItem { Mention: { } m }) owner.OpenEntry(m.Source);
         });
-        EditCommand = new RelayCommand(() => _ = BeginEditAsync(), () => CanEdit);
+        EditCommand = new RelayCommand(() => _ = entry.IsMarkdownNote ? BeginMdEditAsync() : BeginEditAsync(), () => CanEdit);
         _thumbs = thumbs;
-        EditInkCommand = new RelayCommand(() => OpenInk(0), () => CanEdit && _ink is null);
+        EditInkCommand = new RelayCommand(() => OpenInk(0), () => CanEdit && _ink is null && !entry.IsMarkdownNote);
         CancelEditCommand = new RelayCommand(CancelEdit, () => _editing && !_saving);
-        SaveCommand = new RelayCommand(() => _ = SaveAsync(null), () => _editing && !_saving && !_editLoading);
+        SaveCommand = new RelayCommand(() => _ = entry.IsMarkdownNote ? SaveMdAsync(null) : SaveAsync(null), () => _editing && !_saving && !_editLoading);
         CreatePendingCommand = new RelayCommand(() => _ = CreatePendingAsync());
         CancelPendingCommand = new RelayCommand(() => PendingCreate = null);
         BackCommand = closeWindow is null ? owner.CloseDetailCommand : new RelayCommand(closeWindow);          // S6.83j J8: a window of its own closes
@@ -170,6 +177,7 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
                     foreach (string p in props) MdProperties.Add(p);
                     _mdWords = doc.Words;
                     MdBody = doc.Body.Trim('\r', '\n');
+                    MdLoaded(doc);
                     Raise(nameof(HasMdProperties)); Raise(nameof(InfoText));
                     Loading = false; LoadedChanged();
                 });
@@ -205,6 +213,8 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
     public bool MentionsSearched { get => _mentionsSearched; private set { if (Set(ref _mentionsSearched, value)) { Raise(nameof(HasNoMentions)); Raise(nameof(MentionsHeading)); Raise(nameof(ShowMentionsHint)); } } }
     public bool CanFindMentions => Entry.IsLinkedNote;
     public bool HasNoMentions => _mentionsSearched && Mentions.Count == 0;
+    /// <summary>LN2 (E11 A): there are mentions to tick and turn into links.</summary>
+    public bool HasMentions => Mentions.Count > 0 && !IsWindowCopy;
     public bool ShowMentionsHint => Entry.IsLinkedNote && !_mentionsSearched;
     public string MentionsHeading => _mentionsSearched ? TxCount("detail.mentions.heading", Mentions.Count) : Tx("detail.mentions.title");
     public string MentionsHint => Tx(_findingMentions ? "detail.mentions.searching" : "detail.mentions.hint");
@@ -227,9 +237,9 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
             {
                 if (token.IsCancellationRequested) return;
                 Mentions.Clear();
-                foreach (var m in found) Mentions.Add(new LinkItem(m.Source.Title, m.Context, m.Source) { Language = Language });
+                foreach (var m in found) { var item = new LinkItem(m.Source.Title, m.Context, m.Source) { Language = Language, Mention = m }; item.CheckedChanged = () => LinkMentionsCommand.NotifyCanExecuteChanged(); Mentions.Add(item); }
                 IsFindingMentions = false; MentionsSearched = true;
-                Raise(nameof(HasNoMentions)); Raise(nameof(MentionsHeading)); Raise(nameof(MentionsHint));
+                Raise(nameof(HasNoMentions)); Raise(nameof(HasMentions)); Raise(nameof(MentionsHeading)); Raise(nameof(MentionsHint));
             });
         }, token);
         return MentionsTask;
@@ -255,7 +265,7 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
 
     public string? Problem { get => _problemKey is null ? _problem : Tx(_problemKey, _problemArgs); private set { _problemKey = null; if (Set(ref _problem, value)) Raise(nameof(HasProblem)); } }
     public bool HasProblem => _problem is not null;
-    public bool Loading { get => _loading; private set => Set(ref _loading, value); }
+    public bool Loading { get => _loading; private set { if (Set(ref _loading, value)) MdRaise(); } }
 
     public void Dispose() => _cancel.Cancel();
 
@@ -266,8 +276,11 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
         foreach (var page in Pages) page.Language = Language;
         foreach (var page in EditPages) page.Language = Language;
         foreach (var link in Backlinks.Concat(OutLinks).Concat(Mentions)) link.Language = Language;
+        foreach (var row in MdPropertyRows) row.Language = Language;
+        if (_completion is not null) _completion.Language = Language;
         if (Rename is not null) Rename.Language = Language;
         if (InkEditor is not null) InkEditor.Language = Language;
+        if (History is not null) History.Language = Language;          // LN4
     }
 
     // ------------------------------------------------------------ N3: edit title and text
@@ -298,14 +311,14 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
     public RelayCommand CreatePendingCommand { get; }
     public RelayCommand CancelPendingCommand { get; }
     public ObservableCollection<EditPageViewModel> EditPages { get; } = [];
-    public bool CanEdit => Entry.IsVerifiedNote && !_loading && _problem is null && !_editing && !IsWindowCopy;
+    public bool CanEdit => (Entry.IsVerifiedNote || Entry.IsMarkdownNote) && !_loading && _problem is null && !_editing && !IsWindowCopy;
 
     /// <summary>S6.83j J8 在新視窗開啟: a note in a window of its own is for reading (edit it in the notes centre).</summary>
     public bool IsWindowCopy { get; }
-    public bool IsEditing { get => _editing; private set { if (Set(ref _editing, value)) { Raise(nameof(IsViewing)); Raise(nameof(CanEdit)); Commands(); } } }
+    public bool IsEditing { get => _editing; private set { if (Set(ref _editing, value)) { Raise(nameof(IsViewing)); Raise(nameof(CanEdit)); Commands(); MdRaise(); } } }
     public bool IsViewing => !_editing;
     public bool IsSaving { get => _saving; private set { if (Set(ref _saving, value)) Commands(); } }
-    public bool IsEditLoading { get => _editLoading; private set { if (Set(ref _editLoading, value)) Commands(); } }
+    public bool IsEditLoading { get => _editLoading; private set { if (Set(ref _editLoading, value)) { Commands(); MdRaise(); } } }
     public string EditTitle { get => _editTitle; set => Set(ref _editTitle, value ?? ""); }
     public string EditMessage { get => _editCoreMessage is not null ? TxMessage(_editCoreMessage) : _editResult is not null ? string.Join("\n", RenameDialogViewModel.Describe(_editResult, Language)) : _editMessageKey is null ? _editMessage : Tx(_editMessageKey, _editMessageArgs); set { _editCoreMessage = null; _editResult = null; _editMessageKey = null; if (Set(ref _editMessage, value)) Raise(nameof(HasEditMessage)); } }
     public bool HasEditMessage => _editMessage.Length > 0;
@@ -332,14 +345,15 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
     public bool IsRenameOpen => _rename is not null;
     public string? PendingCreate { get => _pendingCreate; set { if (Set(ref _pendingCreate, value)) { Raise(nameof(HasPendingCreate)); Raise(nameof(PendingCreateText)); } } }
     public bool HasPendingCreate => _pendingCreate is not null;
-    public string PendingCreateText => Tx("detail.create_prompt", _pendingCreate, Path.GetFileName(_owner.ImportTargetFolder));
+    public string PendingCreateText => Entry.IsMarkdownNote ? Tx("md.create_prompt", _pendingCreate, Path.GetFileName(_owner.ImportTargetFolder))
+        : Tx("detail.create_prompt", _pendingCreate, Path.GetFileName(_owner.ImportTargetFolder));
 
     private void Commands()
     {
         EditCommand.NotifyCanExecuteChanged(); EditInkCommand.NotifyCanExecuteChanged(); CancelEditCommand.NotifyCanExecuteChanged(); SaveCommand.NotifyCanExecuteChanged();
     }
 
-    private void LoadedChanged() { Raise(nameof(CanEdit)); Commands(); }
+    private void LoadedChanged() { Raise(nameof(CanEdit)); Commands(); MdEditIfAsked(); }
 
     /// <summary>Read title and text again from the file (it must still match the scan), then show the edit boxes.</summary>
     public async Task BeginEditAsync()
@@ -378,6 +392,7 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
         EditMessage = "";
         Rename = null;
         _editSnapshot = null;
+        if (Entry.IsMarkdownNote) MdCancel();
     }
 
     /// <summary>The <c>[[</c> list: up to 8 titles (not this note); a shared title inserts the NC-D3 short ID;
@@ -421,7 +436,8 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
     public async Task CreateNoteAsync(string title)
     {
         string folder = _owner.ImportTargetFolder;
-        var r = await Task.Run(() => NewNote.Create(folder, title));
+        bool md = Entry.IsMarkdownNote;          // LN2 (E10 A): a link of a Markdown note makes a Markdown note
+        var r = await Task.Run(() => md ? Markdown.MdNoteFiles.Create(folder, title, "") : NewNote.Create(folder, title));
         SetCoreMessage(r.Text, TxMessage(r.Text, r.Message));
         if (r.Path is not null) await _owner.RescanAsync();
         _owner.RaiseNoteCreated(r);
@@ -512,7 +528,7 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
         bool ok = _rename is { HadBlockingFailure: false };
         string message = _rename?.Message ?? "";
         Rename = null;
-        _ = _owner.ReopenAfterSaveAsync(Entry.DocumentId, message, null, stayIfMissing: !ok);
+        _ = _owner.ReopenAfterSaveAsync(_reopenId ?? Entry.DocumentId, message, null, stayIfMissing: !ok);
     }
 
     /// <summary>Put the files of the last save back from its restore point (only files still as written).</summary>
@@ -552,6 +568,7 @@ public sealed class NoteDetailViewModel : NotesViewModelBase, IDisposable
         try { results = await Task.Run(() => store.Restore(point)); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         { results = [new RestoreResult(point.Directory, "REFUSED", ErrorLabel(ex, "error.write"))]; }
+        if (_mdRename is { } renamed) { await Task.Run(() => MdRenameApplier.UndoName(renamed)); _reopenId = Entry.DocumentId; }
         string text = DescribeRestoreResults(results, Language);
         if (dialog is not null)
         {

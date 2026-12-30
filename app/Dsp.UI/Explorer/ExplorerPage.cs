@@ -454,6 +454,7 @@ public sealed partial class ExplorerPage : UserControl
         }
         _vm.Changed += Sync;
         _vm.Toasted += OnToasted;          // S6.83g (G7 A)
+        _vm.FoundToast += OnFoundToast;          // VW0a (W2 A)
         _vm.Listed += OnListedTree;          // S6.83h (H6 A)
         _ = _vm.Activate();
         Sync();
@@ -466,6 +467,7 @@ public sealed partial class ExplorerPage : UserControl
         _window = null;
         _vm.Changed -= Sync;
         _vm.Toasted -= OnToasted;
+        _vm.FoundToast -= OnFoundToast;
         _vm.Listed -= OnListedTree;
         EndBox(null);
         _vm.Deactivate();
@@ -996,7 +998,7 @@ public sealed partial class ExplorerPage : UserControl
             ClickCard(item, e.KeyModifiers);
         };
         if (item.IsFolder) MakeDropTarget(card, item.FullPath);
-        if (!small && item.Kind is ExplorerKind.Image or ExplorerKind.Pdf)
+        if (!small && (item.Kind is ExplorerKind.Image or ExplorerKind.Pdf || _vm.HasPreviews && !item.IsFolder && Preview.PreviewService.KindOf(item.FullPath) == "windows"))
         {
             image.AttachedToVisualTree += (_, _) => { _thumbQueue.Enqueue((image, item)); PumpThumbs(); };
         }
@@ -1035,7 +1037,8 @@ public sealed partial class ExplorerPage : UserControl
     /// <summary>Thumbnails one or two at a time; a card that scrolled out of sight before its turn is dropped (E8 A).</summary>
     private void PumpThumbs()
     {
-        if (_thumbnails() is not { } cache) return;
+        var cache = _thumbnails();
+        if (cache is null && !_vm.HasPreviews) return;
         while (_thumbRunning < 2 && _thumbQueue.Count > 0)
         {
             var (image, item) = _thumbQueue.Dequeue();
@@ -1045,11 +1048,13 @@ public sealed partial class ExplorerPage : UserControl
         }
     }
 
-    private async Task Thumb(ThumbnailCache cache, Image image, ExplorerItem item)
+    private async Task Thumb(ThumbnailCache? cache, Image image, ExplorerItem item)
     {
         try
         {
-            var bmp = await cache.Get(new PageItem("explorer:" + item.FullPath, item.Kind == ExplorerKind.Pdf ? "pdf" : "image", item.FullPath));
+            // VW0b (B3 A): 大圖示 from the preview service (videos and Office files too); else the page's cache, as before
+            var bmp = _vm.HasPreviews ? await _vm.Picture(item, Preview.PreviewService.Thumb)
+                : cache is null ? null : await cache.Get(new PageItem("explorer:" + item.FullPath, item.Kind == ExplorerKind.Pdf ? "pdf" : "image", item.FullPath));
             if (image.IsAttachedToVisualTree()) image.Source = bmp;
         }
         finally
@@ -1077,7 +1082,7 @@ public sealed partial class ExplorerPage : UserControl
         if (p is not null && ReferenceEquals(p, _shownPreview)) return;
         _shownPreview = p;
         _previewImage.Source = p?.Picture;
-        _previewImage.IsVisible = p?.Picture is not null || p?.Kind is "image" or "pdf";
+        _previewImage.IsVisible = p?.Picture is not null || !_vm.HasPreviews && p?.Kind is "image" or "pdf";
         _previewText.Text = "";
         _previewText.IsVisible = false;
         _previewInfo.Text = p?.Info ?? (_vm.Selected.Count > 1 ? string.Format(CultureInfo.CurrentCulture, T("explorer.preview.many"), _vm.Selected.Count) : T("explorer.preview.none"));
@@ -1087,7 +1092,7 @@ public sealed partial class ExplorerPage : UserControl
             _previewText.Text = p.Text ?? "";
             _previewText.IsVisible = true;
         }
-        else if (p.Picture is null && p.Kind is "image" or "pdf" && _thumbnails() is { } cache)
+        else if (p.Picture is null && p.Kind is "image" or "pdf" && !_vm.HasPreviews && _thumbnails() is { } cache)
         {
             var item = p.Item;
             _ = cache.Get(new PageItem("explorer:" + item.FullPath, p.Kind == "pdf" ? "pdf" : "image", item.FullPath)).ContinueWith(t =>
@@ -1400,6 +1405,7 @@ public sealed partial class ExplorerPage : UserControl
             if ((e.Source as Visual)?.FindAncestorOfType<CheckBox>(includeSelf: true) is not null) { _press = null; return; }          // S6.83h (H3 A): the box of an item
             _press = e.GetCurrentPoint(list).Properties.IsLeftButtonPressed && ItemFrom(e.Source) is { } item
                 ? (e.GetPosition(this), _vm.Selected.Contains(item) ? _vm.Selected : [item]) : null;
+            _pressArgs = _press is null ? null : e;          // VW0b (B6 A): Windows' drag needs the press
         }, RoutingStrategies.Tunnel);
         list.AddHandler(PointerMovedEvent, (_, e) =>
         {
@@ -1414,7 +1420,9 @@ public sealed partial class ExplorerPage : UserControl
             if (!_dragging) return;
             _dragPointer = e.Pointer;          // V1.0.0 X3 A: kept by the list when a held folder opens
             _dragList = list;
-            DragOver(e.GetPosition(TopLevel.GetTopLevel(this) ?? (Visual)this), e.GetPosition(this), p.Items, e.KeyModifiers);
+            var inWindow = e.GetPosition(TopLevel.GetTopLevel(this) ?? (Visual)this);
+            DragOutIfOutside(inWindow, p.Items);          // VW0b (B6 A)
+            if (!_draggingOut) DragOver(inWindow, e.GetPosition(this), p.Items, e.KeyModifiers);
         }, RoutingStrategies.Tunnel);
         list.AddHandler(PointerReleasedEvent, (_, e) =>
         {

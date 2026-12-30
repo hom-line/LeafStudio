@@ -299,9 +299,9 @@ internal static partial class Program
             var c = vm2.HomeChat;
             c.Prefs.CustomPresets.Add(new ChatPreset("own", "自己的", "x", 0.5, ChatThinking.Low));
             Wait(c.SavePrefs());
-            home.ShowSettings("general");
+            Am2Settings(view2, vm2, home, "general");          // ACCOUNT_MENU segment 2 (B7 A): 設定 → Leaf Chat · 一般 → 備份
             Pump(() => S621Has(view2, HN.BackupImport));
-            S643Click(view2, HN.BackupImport);
+            home = Am2Ask(view2, vm2, HN.BackupImport, h => h.OpenPath = () => Task.FromResult<string?>(pick));
             Pump(() => S621Has(view2, HN.BackupSheet));
             True((Named<TextBlock>(view2, HN.BackupCounts).Text ?? "").Contains('1', StringComparison.Ordinal) && Named<CheckBox>(view2, HN.BackupSettings).IsChecked == false, "what it holds; settings not chosen");
             S643Click(view2, HN.BackupGo);
@@ -338,9 +338,9 @@ internal static partial class Program
             Eq("chat.backup.bad", ChatBackup.Read(Path.Combine(files, "missing.json")).Problem, "a file not there");
             int count = new ChatHistory(other).All().Count;
             pick = bad;
-            home.ShowSettings("general");
+            Am2Settings(view2, vm2, home, "general");
             Pump(() => S621Has(view2, HN.BackupImport));
-            S643Click(view2, HN.BackupImport);
+            home = Am2Ask(view2, vm2, HN.BackupImport, h => h.OpenPath = () => Task.FromResult<string?>(pick));
             Pump(() => Named<TextBlock>(view2, HN.Status).Text == vm2.T("chat.backup.bad"));   // waited for (agy647 #13)
             True(!S621Has(view2, HN.BackupSheet) && new ChatHistory(other).All().Count == count, "a broken file: nothing changed");
         }

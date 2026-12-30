@@ -23,6 +23,9 @@ public interface IAiProposals
     /// <summary>It cannot be written any more: the file is not what it was made for.</summary>
     void Void(Guid id, string why);
 
+    /// <summary>S6.LH5 (G6 A): what the file was right after 同意 wrote it (SHA-256, hex).</summary>
+    void Written(Guid id, string stamp) { }
+
     /// <summary>Something was proposed or decided (on any thread).</summary>
     event Action? Changed;
 }

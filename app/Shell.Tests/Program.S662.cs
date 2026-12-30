@@ -852,8 +852,12 @@ internal static partial class Program
                 foreach (string file in Directory.GetFiles(Path.Combine(app, folder), "*.cs", SearchOption.AllDirectories))
                     if (!file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                         True(!File.ReadAllText(file).Contains("HumanWorkspaceFileService", StringComparison.Ordinal), file + " cannot save the person's files");
+            // S6.LH5 (user 2026-12-28:「T622、T674 照建議改」): Leaf Chat may name the 工作台 (LH5 G1-G13 A: it reads the folder, proposes, puts back
+            // what the person agreed to); what it may not do is save a file by itself or read the text of an open tab. Before: any of
+            // .Workbench, WorkbenchViewModel, WorkbenchPage, DocumentTab.
             foreach (string file in Directory.GetFiles(Path.Combine(app, "Dsp.UI"), "*.cs", SearchOption.AllDirectories).Where(f => Path.GetRelativePath(app, f).Contains("Chat", StringComparison.OrdinalIgnoreCase)))          // CHAT_RISKS: only the path under app\ (user 2026-12-27)
-                True(!System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(file), @"\.Workbench\b|WorkbenchViewModel|WorkbenchPage|DocumentTab"), file + " does not ask the workbench for a text");
+                True(!System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(file), @"DocumentTab|WorkbenchPage|\.Tabs\b|RestoreSnapshotAsync|HumanWorkspaceFileService|\b(w|Workbench|vm\.Workbench!?)\.Save(All|As)?\("),
+                    file + " does not save a file by itself, nor read an open tab's text");
         }
         finally { S662Close(b); }
     }

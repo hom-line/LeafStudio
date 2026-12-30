@@ -56,7 +56,11 @@ internal static partial class Program
         // S6.83k (K1 A; the user 2026-12-26 chose 「Allow the shared parts」): the colouring shared with notes and project notes
         // (Leaf.Syntax, Leaf.Design/Code) is a shared part; any other file that knows the workbench is still named one by one
         static bool Shared(string f) => f.StartsWith("Leaf.Syntax/", StringComparison.Ordinal) || f.StartsWith("Leaf.Design/Code/", StringComparison.Ordinal);
-        Eq("Dsp.UI/Projects/NoteEditorView.cs Dsp.UI/ShellServices.cs Dsp.UI/ShellView.CodeColours.cs Dsp.UI/ShellView.cs Dsp.UI/ShellViewModel.cs Leaf.Blocks/CodeLanguage.cs Leaf.Design/LeafGlyphs.cs Leaf.Design/UiPrefs.cs",
+        // S6.LH5-LH7 (user 2026-12-28 chose 「加進清單」 after the full suite): Leaf Chat's 工作台 tools, turn card, evaluation and
+        // commands name the 工作台 (they read its folder, propose, put back what the person agreed to; they never save by themselves,
+        // which T622 checks); the eleven Leaf Chat files are named here one by one like the rest.
+        Eq("Dsp.UI/Chat/ShellChatWorkbench.cs Dsp.UI/HomeChat/ChatEval.cs Dsp.UI/HomeChat/ChatModel.cs Dsp.UI/HomeChat/ChatPrefs.cs Dsp.UI/HomeChat/ChatWorkbench.cs Dsp.UI/HomeChat/HomeChatSheets.cs Dsp.UI/HomeChat/HomeChatView.Tools.cs Dsp.UI/HomeChat/HomeChatViewModel.Commands.cs Dsp.UI/HomeChat/HomeChatViewModel.Eval.cs Dsp.UI/HomeChat/HomeChatViewModel.Workbench.cs Dsp.UI/HomeChat/HomeChatViewModel.cs "
+         + "Dsp.UI/Projects/NoteEditorView.cs Dsp.UI/ShellServices.cs Dsp.UI/ShellView.CodeColours.cs Dsp.UI/ShellView.cs Dsp.UI/ShellViewModel.cs Leaf.Blocks/CodeLanguage.cs Leaf.Design/LeafGlyphs.cs Leaf.Design/UiPrefs.cs",
             string.Join(" ", who.Where(f => !f.StartsWith("Dsp.Core/", StringComparison.Ordinal) && !Shared(f))), "who knows the workbench");
     }
 

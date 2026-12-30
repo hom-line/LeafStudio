@@ -75,10 +75,11 @@ internal static partial class Program
             Pump(() => S621Has(view, HN.HwBody));
             Shot("sheet-hardware");
             Home().CloseOverlay();
-            Home().ShowSettings("hardware");
+            Am2Settings(view, vm, Home(), "hardware");          // ACCOUNT_MENU segment 2 (B7 A): the 設定 page's cards
             Shot("sheet-settings-hardware");
-            Home().ShowSettings("sampling");
+            Am2Settings(view, vm, Am2Back(view, vm), "sampling");
             Shot("sheet-settings-sampling");
+            Am2Back(view, vm);
             Home().ShowModels();
             Pump(() => S621Has(view, HN.ModelsSheet));
             Shot("sheet-models");
@@ -452,20 +453,18 @@ internal static partial class Program
             Pump(() => Named<ComboBox>(view, HN.Preset).ItemCount == p.Presets.Count);
 
             // 設定's sampling
-            home.ShowSettings("sampling");
+            // ACCOUNT_MENU segment 2 (B2 A, B7 A): on the 設定 page's cards, each change is saved (no 儲存設定)
+            Am2Settings(view, vm, home, "sampling");
             Pump(() => S621Has(view, HN.SetTempPreset));
             Named<CheckBox>(view, HN.SetTempPreset).IsChecked = false;
             Named<NumericUpDown>(view, HN.SetTemp).Value = 0.3m;
             Named<NumericUpDown>(view, HN.SetRepeat).Value = 1.1m;
-            S643Click(view, HN.SettingsSave);
             Pump(() => ChatPrefs.Load(chat) is { Temperature: 0.3, RepeatPenalty: 1.1 });
-            home.ShowSettings("general");
             Pump(() => S621Has(view, HN.SetSystem));
-            Named<TextBox>(view, HN.SetSystem).Text = "請簡短";
+            Am2Type(view, HN.SetSystem, "請簡短");
             Named<NumericUpDown>(view, HN.SetHistory).Value = 4;
-            S643Click(view, HN.SettingsSave);
             Pump(() => ChatPrefs.Load(chat) is { SystemMessage: "請簡短", HistoryTurns: 4 });
-            home.CloseOverlay();
+            home = Am2Back(view, vm);
 
             // pinning
             Pump(() => S621Has(view, HN.ItemMenu(0)));
@@ -570,23 +569,16 @@ internal static partial class Program
             S643Click(view, HN.Stop);
             Pump(() => !vm.HomeChat.Answering);
 
-            // 設定's tabs keep what was typed; closing without saving keeps nothing
-            home.ShowSettings("general");
+            // ACCOUNT_MENU segment 2 (B2 A, B7 A): 設定 saves each change (the old window kept what was typed until 儲存設定);
+            // the system message when its box is left, not at every key
+            Am2Settings(view, vm, home, "general");
             Pump(() => S621Has(view, HN.SetSystem));
             Named<TextBox>(view, HN.SetSystem).Text = "跨分頁";
-            S643Click(view, HN.SettingsTab("hardware"));
-            Pump(() => S621Has(view, HN.SetMaxTokens));
+            Eq("", vm.HomeChat.Prefs.SystemMessage, "typed, the box not left: not saved yet");
+            Am2Type(view, HN.SetSystem, "跨分頁");
             Named<NumericUpDown>(view, HN.SetMaxTokens).Value = 256;
-            S643Click(view, HN.SettingsTab("general"));
-            Pump(() => S621Has(view, HN.SetSystem) && Named<TextBox>(view, HN.SetSystem).Text == "跨分頁");
-            Eq("", vm.HomeChat.Prefs.SystemMessage, "not saved yet");
-            S643Click(view, HN.SettingsSave);
             Pump(() => ChatPrefs.Load(chat) is { SystemMessage: "跨分頁", MaxTokens: 256 } q && q.HardwareConsent == true);
-            home.ShowSettings("general");
-            Pump(() => S621Has(view, HN.SetSystem));
-            Named<TextBox>(view, HN.SetSystem).Text = "不存";
-            home.CloseOverlay();
-            Eq("跨分頁", vm.HomeChat.Prefs.SystemMessage, "closed without saving");
+            home = Am2Back(view, vm);
 
             // menus inside the page
             foreach (var (w, h) in new[] { (900.0, 500.0), (700.0, 460.0) })
@@ -602,15 +594,16 @@ internal static partial class Program
                     True(S644Inside(Named<Border>(view, menu), window), $"{w}x{h}: {menu} inside the page");
                     home.CloseOverlay();
                 }
-                home.ShowSettings("hardware");
-                Pump(() => S621Has(view, HN.SettingsSheet));
-                Pump(() => true);
-                True(S644Inside(Named<Border>(view, HN.SettingsSheet), window), $"{w}x{h}: 設定 inside the page");
+                // ACCOUNT_MENU segment 2 (B7 A): 設定 is the 設定 page's cards; they keep inside the window's width
+                Am2Settings(view, vm, home, "hardware");
+                True(Am2InsideWidth(Named<Border>(view, ShellView.ChatCardNames.Hardware), window), $"{w}x{h}: 設定 inside the page");
+                home = Am2Back(view, vm);
             }
             (window.Width, window.Height) = (1280, 820);
             Pump(() => true);
-            True(S644Inside(Named<Border>(view, HN.SettingsSheet), window), "設定 fits again after the window grew");
-            home.CloseOverlay();
+            Am2Settings(view, vm, home, "hardware");
+            True(Am2InsideWidth(Named<Border>(view, ShellView.ChatCardNames.Hardware), window), "設定 fits again after the window grew");
+            home = Am2Back(view, vm);
 
             // a window that comes late does not cover a newer one
             home.ShowModels();

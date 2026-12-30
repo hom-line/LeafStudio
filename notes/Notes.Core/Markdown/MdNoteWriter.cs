@@ -97,9 +97,12 @@ public static class MdNoteWriter
                 string copy = record is not null && point is not null ? Path.Combine(point.Directory, record.Copy) : job.Entry.Path;
                 var outcome = WriteOne(job, copy, single);
                 if (record is not null) { record.Status = outcome.Status; record.NewSha256 = outcome.NewSha256; record.Error = outcome.Error; }
+                // LN4 H1 A: a write that changed the note keeps the text from before it as a version
+                if (record is not null && point is not null && outcome.Status is "WRITTEN" or "SAVED_OTHER_VERSION_AS_COPY")
+                    History.NoteHistory.RecordFromPoint(point, record);
                 items.Add(new NoteWriteItem(job.Entry.Path, job.Entry.Title, outcome.Status, outcome.Error, outcome.ConflictCopyPath));
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
             {
                 string now = File.Exists(job.Entry.Path) ? SafeFiles.Sha256Hex(job.Entry.Path) : "";
                 if (record is not null)
@@ -139,7 +142,9 @@ public static class MdNoteWriter
             SafeFiles.WriteAtomic(entry.Path, s => s.Write(bytes), tmp =>
             {
                 if (!File.ReadAllBytes(tmp).AsSpan().SequenceEqual(bytes)) throw new InvalidDataException("VERIFY_TEMP_DIFFERS");
-                if (!string.Equals(SafeFiles.Sha256Hex(entry.Path), entry.Sha256, StringComparison.OrdinalIgnoreCase) || NoteTextWriter.InUse(entry.Path))
+                // LN3: a program that only glances at the file (antivirus, the search indexer) is waited out, as in Sort;
+                // a single check here made a stray conflict copy (T1154, T1158)
+                if (!string.Equals(SafeFiles.Sha256Hex(entry.Path), entry.Sha256, StringComparison.OrdinalIgnoreCase) || InUseAfterRetries(entry.Path))
                     throw new ConflictBeforeCommit();
                 AfterFinalCheckBeforeReplace?.Invoke(entry.Path);
             }, backupPath: tempBackup);

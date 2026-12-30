@@ -14,9 +14,12 @@ public sealed class UpdateInstaller
     private readonly string _state;
     private readonly Func<UpdateRequest, bool> _launch;
     private readonly Func<string, string> _t;
+    private readonly Func<bool> _rtl;
 
-    public UpdateInstaller(AutoUpdater up, string app, string state, Func<UpdateRequest, bool>? launch, Func<string, string> t)
+    /// <summary><paramref name="rtl"/>: Leaf's language is written right to left (V1.0.1, U7 A: so is LeafUpdate's window).</summary>
+    public UpdateInstaller(AutoUpdater up, string app, string state, Func<UpdateRequest, bool>? launch, Func<string, string> t, Func<bool>? rtl = null)
     {
+        _rtl = rtl ?? (() => false);
         _up = up;
         App = AppFolder.Normal(app);
         _state = state;
@@ -77,8 +80,14 @@ public sealed class UpdateInstaller
             ["failed"] = _t("update.run.failed"), ["cancelled"] = _t("update.run.cancelled"),
         };
         foreach (string why in Reasons) texts["why." + why] = _t("update.install.problem." + why);
+        // V1.0.1 (U7 A): the window's title, steps and the line after a failure
+        foreach (string key in WindowTexts) texts[key] = _t("update.run." + key);
+        if (_rtl()) texts["dir"] = "rtl";
         return texts;
     }
+
+    public static readonly IReadOnlyList<string> WindowTexts =
+        ["title", "step.check", "step.wait", "step.backup", "step.swap", "step.restart", "step.finish", "step.back", "kept"];
 
     public static readonly IReadOnlyList<string> Reasons =
         ["notpackaged", "package", "older", "signature", "readonly", "io", "busy", "check", "zip", "link", "path", "space", "manifest", "version", "noprevious"];

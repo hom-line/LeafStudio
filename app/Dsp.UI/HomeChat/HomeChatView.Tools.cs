@@ -258,6 +258,13 @@ public sealed partial class HomeChatView
             foreach (string part in about.Split('\n', StringSplitOptions.RemoveEmptyEntries)) parts.Children.Add(ChatLook.Text(part, LeafMetrics.Small, "Muted", wrap: true));
             if (asking) parts.Children.Add(ChatLook.Text(_t("chat.mem.card.later"), LeafMetrics.Small, "Muted", wrap: true));
         }
+        // S6.LH5 (G11 A): a cloud model would be given the 工作台's files: where they would go, once in a conversation
+        else if (line.Tool == ChatWorkbenchTools.ReadAction)
+        {
+            var said = ChatLook.Text(line.ToolInput, LeafMetrics.Body, "Red", FontWeight.SemiBold, wrap: true);
+            said.Name = Names.ToolExact(i);
+            parts.Children.Add(said);
+        }
         // S6.51: an undo adds nothing: the card says what it takes back (or that this is not known)
         else if (line.Tool == ChatToolCatalog.Undo)
         {

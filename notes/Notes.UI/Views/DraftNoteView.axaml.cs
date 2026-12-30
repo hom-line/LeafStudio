@@ -23,7 +23,7 @@ public partial class DraftNoteView : UserControl
         var prefs = NotesScreenLeaf.Prefs(this);
         NotesScreenLeaf.Back(DraftBackHost, NotesNames.DraftPrefix, prefs, "BackCommand");
         NotesScreenLeaf.Add(DraftToolsHost, LeafButtonKind.Secondary, NotesNames.DraftHandwrite, "draft.handwrite", "pen", prefs,
-            "HandwriteCommand", tipKey: "draft.handwrite.tip");
+            "HandwriteCommand", "IsNoteKind", tipKey: "draft.handwrite.tip");
         _leafBuilt = true;
     }
 

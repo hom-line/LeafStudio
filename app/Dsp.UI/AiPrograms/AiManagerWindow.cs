@@ -24,7 +24,7 @@ internal sealed class AiManagerWindow : Window
 
     public static class Names
     {
-        public const string Window = "AiManagerWindow", Tabs = "AiMgrTabs", Programs = "AiMgrPrograms", LogTab = "AiMgrLogTab", Log = "AiMgrLog", LogAll = "AiMgrLogAll", LogOf = "AiMgrLogOf",
+        public const string Window = "AiManagerWindow", Tabs = "AiMgrTabs", Programs = "AiMgrPrograms", LogTab = "AiMgrLogTab", Log = "AiMgrLog", LogAll = "AiMgrLogAll", LogOf = "AiMgrLogOf", RulesTab = "AiMgrRulesTab", Rules = "AiMgrRules",
             Compact = "AiMgrCompact", Cut = "AiMgrCut", Find = "AiMgrFind", Add = "AiMgrAdd", Error = "AiMgrError", Docked = "AiMgrDocked", Undock = "AiMgrUndock", List = "AiMgrList", Looking = "AiMgrLooking";
         public static string Sort(string column) => "AiMgrSort_" + column;
         public static string Group(AiManagerGroup g) => "AiMgrGroup_" + g;
@@ -244,6 +244,7 @@ internal sealed class AiManagerWindow : Window
             {
                 new TabItem { Name = Names.Programs, Header = Header("ai.mgr.programs"), Content = programs },
                 new TabItem { Name = Names.LogTab, Header = Header("ai.mgr.log"), Content = record },
+                new TabItem { Name = Names.RulesTab, Header = Header("ai.mgr.rules"), Content = RulesPage() },          // V1.0.0 (R3 A)
             },
         };
         _compactButton = Button(Names.Compact, "ai.mgr.less", ToggleCompact, LeafButtonKind.Secondary);
@@ -264,6 +265,22 @@ internal sealed class AiManagerWindow : Window
         ShowSort();
     }
 
+    /// <summary>V1.0.0 (R3, R4 A): the rules every AI program gets, to read only: Chinese for a Chinese interface, else the English the AI gets.</summary>
+    private Control RulesPage()
+    {
+        bool zh = !_english;
+        var text = new SelectableTextBlock
+        {
+            Name = Names.Rules, TextWrapping = TextWrapping.Wrap, FontSize = LeafMetrics.Small, Margin = new Thickness(0, 8, 0, 0),
+            Text = zh ? leafcore::Leaf.Bridge.AiLinkContract.RulesZh : leafcore::Leaf.Bridge.AiLinkContract.Rules,
+        };
+        text[!TextBlock.ForegroundProperty] = Leaf.Res("Text");
+        var page = new StackPanel { Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        page.Children.Add(RecordsUi.Label("AiMgrRulesNote", T("ai.mgr.rules.note"), LeafMetrics.Small, wrap: true, token: "Muted"));
+        page.Children.Add(text);
+        return new ScrollViewer { Content = page, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+    }
+
     private TextBlock Header(string key) => new() { Text = T(key), [!TextBlock.FontSizeProperty] = LeafType.Of(LeafMetrics.Body) };
 
     private void ToggleCompact()
@@ -279,6 +296,7 @@ internal sealed class AiManagerWindow : Window
         foreach (string c in new[] { "cpu", "memory", "leaf" }) _sorts[c].IsVisible = !_compact;
         _tools.IsVisible = !_compact;
         if (_tabs.Items[1] is TabItem log) log.IsVisible = !_compact;
+        if (_tabs.Items[2] is TabItem rules) rules.IsVisible = !_compact;
         if (_compact)
         {
             _tabs.SelectedIndex = 0;

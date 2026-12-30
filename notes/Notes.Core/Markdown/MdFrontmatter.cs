@@ -112,6 +112,59 @@ public sealed class MdFrontmatter
         return text[..close.Start] + formatted + eol + text[close.Start..];
     }
 
+    /// <summary>LN2 (E7 A): set a key to a list, written as one flow line <c>key: [a, b]</c>. A key that is there and is
+    /// a list or a simple value is replaced (its lines only); a nested key is refused. A new key goes before the closing
+    /// <c>---</c> (or a new frontmatter at the top).</summary>
+    public static string SetList(string text, string key, IReadOnlyList<string> values)
+    {
+        if (key.Length == 0 || key.IndexOfAny([':', '\r', '\n', '#']) >= 0 || key.Trim() != key) throw new ArgumentException("Bad key.", nameof(key));
+        if (values.Any(v => v.IndexOfAny(['\r', '\n']) >= 0)) throw new ArgumentException("Values must be one line.", nameof(values));
+        string eol = MdText.LineEnding(text);
+        string formatted = key + ": [" + string.Join(", ", values.Select(QuoteFlow)) + "]";
+        var split = MdText.SplitFrontmatter(text);
+        if (split is null) return "---" + eol + formatted + eol + "---" + eol + text;
+        var doc = MdParser.Parse(text);
+        var lines = MdText.Lines(text);
+        if (doc.Frontmatter.Field(key) is { } f)
+        {
+            if (!f.IsList && !f.IsSimpleScalar) throw new NotSupportedException("MD_FIELD_NOT_SIMPLE");
+            var first = lines[f.StartLine];
+            var last = lines[f.EndLine];
+            string original = text.Substring(first.Start, first.Length);
+            int colon = KeyColon(original);
+            return text[..first.Start] + original[..(colon + 1)] + " [" + string.Join(", ", values.Select(QuoteFlow)) + "]" + text[(last.Start + last.Length)..];
+        }
+        var close = lines[split.Value.CloseLine];
+        return text[..close.Start] + formatted + eol + text[close.Start..];
+    }
+
+    /// <summary>LN2 (E7 A): remove one key and its lines (with the line break after them). Unknown key: the same text.</summary>
+    public static string RemoveField(string text, string key)
+    {
+        if (MdText.SplitFrontmatter(text) is null) return text;
+        var doc = MdParser.Parse(text);
+        if (doc.Frontmatter.Field(key) is not { } f) return text;
+        var lines = MdText.Lines(text);
+        int from = lines[f.StartLine].Start;
+        int to = f.EndLine + 1 < lines.Count ? lines[f.EndLine + 1].Start : text.Length;
+        return text[..from] + text[to..];
+    }
+
+    /// <summary>LN2: before and after differ only inside the frontmatter (the body is the same, character for character).</summary>
+    public static bool OnlyFrontmatterChanged(string before, string after)
+    {
+        int b = MdText.SplitFrontmatter(before)?.BodyStart ?? 0;
+        int a = MdText.SplitFrontmatter(after)?.BodyStart ?? 0;
+        if (MdText.SplitFrontmatter(after) is null) return false;
+        return string.Equals(before[b..], after[a..], StringComparison.Ordinal);
+    }
+
+    private static string QuoteFlow(string v)
+    {
+        bool plain = v.Length > 0 && v.Trim() == v && v.IndexOfAny([',', '[', ']', '{', '}', '"', '\'', '#', ':']) < 0 && "-?&*!|>%@`".IndexOf(v[0], StringComparison.Ordinal) < 0;
+        return plain ? v : "\"" + v.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+    }
+
     private static bool IsIndented(string line) => line.Length > 0 && (line[0] == ' ' || line[0] == '\t');
 
     /// <summary>Position of the colon ending a key (a colon followed by a space or the line end), outside quotes.</summary>

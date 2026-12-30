@@ -79,7 +79,7 @@ public sealed partial class HomeChatViewModel
             var done = _saving.ContinueWith(_ => history.Save(child), TaskScheduler.Default);
             _saving = done;
             if (!await done || _disposed) return null;
-            Stored?.Invoke();
+            StoredHere();
             // another conversation was opened meanwhile, or an answer started: the branch is saved, not shown
             if (Answering || Id != parent || opening != _opening) return child.Id;
             return Open(child) ? child.Id : null;
@@ -133,7 +133,7 @@ public sealed partial class HomeChatViewModel
         if (CompactPlan() is not { } plan) return "chat.compact.none";
         int keep = plan.Keep;
         var cloud = CloudNow;
-        if (Prefs.Model.StartsWith(ChatNetwork.CloudPrefix, StringComparison.Ordinal) && (cloud is null || !Network.Allowed || CloudNeedsConsent)) return "chat.cloud.notready";
+        if (Eval is null && Prefs.Model.StartsWith(ChatNetwork.CloudPrefix, StringComparison.Ordinal) && (cloud is null || !Network.Allowed || CloudNeedsConsent)) return "chat.cloud.notready";
         StopTalk();   // S6.66
         Guid id = Id;
         var stop = _answering = new CancellationTokenSource();
@@ -157,6 +157,7 @@ public sealed partial class HomeChatViewModel
         if (stopped || id != Id) { Raise(false); return "chat.compact.stopped"; }
         if (problem.Length > 0 || text.Length == 0) { Raise(false); return "chat.compact.failed"; }
         Summary = new ChatSummary(text.Length > ChatSummary.MaxText ? text[..ChatSummary.MaxText] : text, keep);
+        Eval?.Sink(new ChatEvalEvent.Compacted());          // S6.LH6
         Save();
         Raise(false);
         return "chat.compact.done";
@@ -194,8 +195,8 @@ public sealed partial class HomeChatViewModel
             // the runtime reads the settings file before it starts: what was just changed is written first (as Run does)
             await _prefsSaving.ConfigureAwait(false);
             // S6.48: the model in use writes it (a cloud one only when this conversation was agreed to; the view asks first)
-            using var cloudRuntime = cloud is not null ? new CloudRuntime(this, cloud) : null;
-            IChatRuntime? runtime = cloudRuntime ?? (_runtime ??= _makeRuntime());
+            using var cloudRuntime = cloud is not null && Eval is null ? new CloudRuntime(this, cloud) : null;
+            IChatRuntime? runtime = Eval?.Runtime ?? cloudRuntime ?? (_runtime ??= _makeRuntime());          // S6.LH6 (E13 A)
             if (runtime is null) return ("", "runtime");
             var started = await runtime.Start(stop).ConfigureAwait(false);
             if (started.Model is not { } model) return ("", started.Problem ?? "runtime");
@@ -344,7 +345,7 @@ public sealed partial class HomeChatViewModel
             var (presets, templates, skills) = ChatBackup.MergePrefs(content, Prefs, settings, pinned);
             if (settings) Thinking = Prefs.Thinking;
             await SavePrefs();
-            Stored?.Invoke();
+            StoredHere();
             Raise(false);
             return new ChatBackupResult(added, same, copied, failed, presets, templates, skills, settings);
         }

@@ -41,6 +41,9 @@
             <TextBlock Classes="section" Margin="0" Text="{Binding T[detail.title]}" />
             <TextBox x:Name="EditTitleBox" Text="{Binding EditTitle}" FontSize="{DynamicResource LeafFont16}" MaxLength="100" />
             <TextBlock x:Name="EditMessageText" Text="{Binding EditMessage}" IsVisible="{Binding HasEditMessage}" TextWrapping="Wrap" Foreground="{DynamicResource NcWarn}" />
+            <!-- LN2 (E1, E5, E6 A): a Markdown note's text -->
+            <TextBlock x:Name="MdChangedOutside" Text="{Binding ChangedOutsideText}" IsVisible="{Binding ChangedOutside}" TextWrapping="Wrap" Foreground="{DynamicResource NcWarn}" />
+            <c:MdSourceEditor x:Name="MdSourceEditor" IsVisible="{Binding IsMdSource}" />
             <ItemsControl x:Name="EditPagesList" ItemsSource="{Binding EditPages}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:EditPageViewModel">
@@ -100,18 +103,36 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <!-- LN1: a Markdown note, read only: tags, frontmatter properties and the text -->
+          <!-- LN1 / LN2: a Markdown note: tags, its properties (E7 A: change, remove, add) and the text laid out (E4 A) -->
           <StackPanel x:Name="MdPanel" IsVisible="{Binding IsMarkdown}" Spacing="6" Margin="0,10">
             <TextBlock x:Name="MdTags" Classes="muted" Text="{Binding MdTagsText}" IsVisible="{Binding HasMdTags}" TextWrapping="Wrap" />
-            <TextBlock Classes="section" Margin="0" Text="{Binding MdPropertiesHeading}" IsVisible="{Binding HasMdProperties}" />
-            <ItemsControl x:Name="MdPropertiesList" ItemsSource="{Binding MdProperties}" IsVisible="{Binding HasMdProperties}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource LeafFont13}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <c:FlowTextView x:Name="MdBodyView" Text="{Binding MdBody}" IsVisible="{Binding HasMdBody}" />
+            <Expander x:Name="MdPropertiesPanel" IsVisible="{Binding !IsEditing}" HorizontalAlignment="Stretch" Padding="8">
+              <Expander.Header>
+                <TextBlock Text="{Binding MdPropertiesHeading}" FontWeight="SemiBold" />
+              </Expander.Header>
+              <StackPanel Spacing="4">
+                <ItemsControl x:Name="MdPropertiesList" ItemsSource="{Binding MdPropertyRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MdPropertyRow">
+                      <Grid ColumnDefinitions="140,*,Auto,Auto" Margin="0,2">
+                        <TextBlock Text="{Binding KeyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                        <TextBox Grid.Column="1" Text="{Binding Value}" IsReadOnly="{Binding IsReadOnly}" MinHeight="28" Padding="6,2" />
+                        <Button Grid.Column="2" Margin="4,0,0,0" Content="{Binding T[md.prop.apply]}" Command="{Binding ApplyCommand}" IsVisible="{Binding CanEdit}" />
+                        <Button Grid.Column="3" Margin="4,0,0,0" Content="{Binding T[md.prop.remove]}" Command="{Binding RemoveCommand}" IsVisible="{Binding CanEdit}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="muted" Text="{Binding T[md.prop.read_only_note]}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="140,*,Auto" Margin="0,4,0,0">
+                  <TextBox x:Name="MdNewPropertyKey" Text="{Binding NewPropertyKey}" PlaceholderText="{Binding T[md.prop.new_key]}" MinHeight="28" Padding="6,2" />
+                  <TextBox Grid.Column="1" Margin="4,0,0,0" Text="{Binding NewPropertyValue}" PlaceholderText="{Binding T[md.prop.new_value]}" MinHeight="28" Padding="6,2" />
+                  <Button x:Name="MdAddPropertyButton" Grid.Column="2" Margin="4,0,0,0" Content="{Binding T[md.prop.add]}" Command="{Binding AddPropertyCommand}" />
+                </Grid>
+              </StackPanel>
+            </Expander>
+            <TextBlock Classes="muted" Text="{Binding T[md.preview.note]}" IsVisible="{Binding IsMdPreview}" TextWrapping="Wrap" />
+            <c:MdReadingView x:Name="MdReadingView" IsVisible="{Binding IsMdReading}" />
           </StackPanel>
           <TextBlock Classes="muted" Text="{Binding PathText}" TextWrapping="Wrap" Margin="0,12,0,0" />
         </StackPanel>
@@ -154,6 +175,8 @@
           <ItemsControl x:Name="MentionsList" ItemsSource="{Binding Mentions}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:LinkItem">
+                <DockPanel>
+                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" VerticalAlignment="Top" Margin="0,4,0,0" ToolTip.Tip="{Binding T[md.mentions.check]}" />
                 <Button Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="6"
                         Command="{Binding #DetailRoot.((vm:NoteDetailViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding}">
                   <StackPanel>
@@ -161,13 +184,42 @@
                     <TextBlock Classes="muted" Text="{Binding Context}" TextWrapping="Wrap" />
                   </StackPanel>
                 </Button>
+                </DockPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Button x:Name="LinkMentionsButton" Content="{Binding T[md.mentions.link]}" Command="{Binding LinkMentionsCommand}" IsVisible="{Binding HasMentions}" HorizontalAlignment="Left" ToolTip.Tip="{Binding T[md.mentions.link.tip]}" />
           </StackPanel>
         </Border>
       </Grid>
     </ScrollViewer>
+    <!-- LN2 (E2 A): leaving with typed text not saved -->
+    <Border Grid.RowSpan="2" IsVisible="{Binding IsLeaveAsking}" Background="#66000000">
+      <Border x:Name="MdLeaveDialog" Background="{DynamicResource NcCard}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="16" Padding="16" MaxWidth="460" Margin="16"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{Binding T[md.leave.ask]}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <WrapPanel>
+            <Button x:Name="MdLeaveSave" Classes="primary" Content="{Binding T[md.leave.save]}" Command="{Binding LeaveSaveCommand}" Margin="0,0,6,6" />
+            <Button x:Name="MdLeaveDiscard" Content="{Binding T[md.leave.discard]}" Command="{Binding LeaveDiscardCommand}" Margin="0,0,6,6" />
+            <Button x:Name="MdLeaveCancel" Content="{Binding T[detail.cancel]}" Command="{Binding LeaveCancelCommand}" Margin="0,0,6,6" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+    <!-- LN2 (E12 A): 刪除 moves the note into _to_delete -->
+    <Border Grid.RowSpan="2" IsVisible="{Binding DeleteAsking}" Background="#66000000">
+      <Border x:Name="MdDeleteDialog" Background="{DynamicResource NcCard}" BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="16" Padding="16" MaxWidth="500" Margin="16"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{Binding DeleteQuestion}" TextWrapping="Wrap" />
+          <WrapPanel>
+            <Button x:Name="MdDeleteConfirm" Classes="primary" Content="{Binding T[md.delete.confirm]}" Command="{Binding ConfirmDeleteCommand}" Margin="0,0,6,6" />
+            <Button x:Name="MdDeleteCancel" Content="{Binding T[detail.cancel]}" Command="{Binding CancelDeleteCommand}" Margin="0,0,6,6" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </Border>
     <Border Grid.RowSpan="2" IsVisible="{Binding IsRenameOpen}" Background="#66000000">
       <Border x:Name="RenameDialog" DataContext="{Binding Rename}" x:DataType="vm:RenameDialogViewModel" Background="{DynamicResource NcCard}"
               BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="16" Padding="16" MaxWidth="520" Margin="16"

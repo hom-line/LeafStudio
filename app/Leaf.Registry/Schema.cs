@@ -670,6 +670,75 @@ internal static class Schema
         ALTER TABLE project_roots ADD COLUMN name TEXT NULL;
         """);
 
+    /// <summary>VW0a (spec _handoff/VW0_EXPLORER_BASE_SPEC_zh_TW.md, W1, W2, W4, W8 A): every file and folder of a project
+    /// gets a Leaf ID that stays through 改名 and 搬移 (<c>file_assets</c>; what happened to it in <c>file_asset_events</c>,
+    /// append only), also a file outside the project folders (a reference: no root, a full path). <c>file_operations</c>
+    /// also keeps newfile, delete, delete_forever and restore: SQLite cannot change a CHECK, so the table is made again and
+    /// every row copied over in its order; its two guards come back.</summary>
+    public static readonly Migration V13 = new(13, """
+        DROP TRIGGER file_operations_append_only;
+        DROP TRIGGER file_operations_no_delete;
+        CREATE TABLE file_operations_v13 (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id),
+          actor_id TEXT NOT NULL,
+          actor_type TEXT NOT NULL CHECK (actor_type IN ('user', 'agent', 'service_worker', 'guest')),
+          action TEXT NOT NULL CHECK (action IN ('mkdir', 'rename', 'copy', 'move', 'root_access', 'newfile', 'delete', 'delete_forever', 'restore')),
+          root_id TEXT NOT NULL REFERENCES project_roots(id),
+          path TEXT NOT NULL,
+          target_root_id TEXT NULL REFERENCES project_roots(id),
+          target_path TEXT NULL,
+          sha256 TEXT NULL CHECK (sha256 IS NULL OR length(sha256) = 64),
+          detail TEXT NULL,
+          result TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
+        INSERT INTO file_operations_v13 (id, project_id, actor_id, actor_type, action, root_id, path, target_root_id, target_path, sha256, detail, result, created_at)
+          SELECT id, project_id, actor_id, actor_type, action, root_id, path, target_root_id, target_path, sha256, detail, result, created_at
+          FROM file_operations ORDER BY rowid;
+        DROP TABLE file_operations;
+        ALTER TABLE file_operations_v13 RENAME TO file_operations;
+        CREATE INDEX ix_file_operations_project ON file_operations(project_id, created_at);
+        CREATE TRIGGER file_operations_append_only BEFORE UPDATE ON file_operations
+          BEGIN SELECT RAISE(ABORT, 'file operation records are append only'); END;
+        CREATE TRIGGER file_operations_no_delete BEFORE DELETE ON file_operations BEGIN SELECT RAISE(ABORT, 'file operation records are kept'); END;
+        CREATE TABLE file_assets (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id),
+          root_id TEXT NULL REFERENCES project_roots(id),
+          rel_path TEXT NULL COLLATE NOCASE,
+          full_path TEXT NULL COLLATE NOCASE,
+          is_folder INTEGER NOT NULL CHECK (is_folder IN (0, 1)),
+          volume TEXT NULL,
+          file_index TEXT NULL,
+          byte_length INTEGER NOT NULL,
+          modified_at TEXT NOT NULL,
+          sha256 TEXT NULL CHECK (sha256 IS NULL OR length(sha256) = 64),
+          state TEXT NOT NULL CHECK (state IN ('ok', 'moved', 'changed', 'missing')),
+          version_group TEXT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          CHECK ((root_id IS NULL) = (rel_path IS NULL)),
+          CHECK ((root_id IS NULL) = (full_path IS NOT NULL))
+        );
+        CREATE INDEX ix_file_assets_project ON file_assets(project_id);
+        CREATE INDEX ix_file_assets_place ON file_assets(root_id, rel_path);
+        CREATE INDEX ix_file_assets_index ON file_assets(volume, file_index);
+        CREATE TABLE file_asset_events (
+          id TEXT PRIMARY KEY,
+          asset_id TEXT NOT NULL REFERENCES file_assets(id),
+          at TEXT NOT NULL,
+          kind TEXT NOT NULL CHECK (kind IN ('found', 'moved', 'renamed', 'changed', 'missing', 'relinked')),
+          from_path TEXT NULL,
+          to_path TEXT NULL,
+          by TEXT NOT NULL CHECK (by IN ('leaf', 'watcher', 'scan'))
+        );
+        CREATE INDEX ix_file_asset_events_asset ON file_asset_events(asset_id, at);
+        CREATE TRIGGER file_asset_events_append_only BEFORE UPDATE ON file_asset_events
+          BEGIN SELECT RAISE(ABORT, 'file asset events are append only'); END;
+        CREATE TRIGGER file_asset_events_no_delete BEFORE DELETE ON file_asset_events BEGIN SELECT RAISE(ABORT, 'file asset events are kept'); END;
+        """);
+
     /// <summary>SQL: is the registration of the <c>sources</c> row <paramref name="s"/> cancelled now?</summary>
     public static string Cancelled(string s) =>
         $"EXISTS (SELECT 1 FROM source_cancellations sc WHERE sc.root_id = {s}.root_id AND sc.relative_path = {s}.relative_path AND sc.restored_at IS NULL)";
@@ -680,7 +749,7 @@ internal static class Schema
         "(SELECT e.artifact_id FROM artifact_events e WHERE e.kind = 'stale' AND e.detail IN ('refused', 'restored') GROUP BY e.artifact_id " +
         "HAVING max(e.seq) = max(CASE e.detail WHEN 'refused' THEN e.seq ELSE 0 END))";
 
-    public static readonly IReadOnlyList<Migration> All = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12];
+    public static readonly IReadOnlyList<Migration> All = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13];
 
     public static int Latest => All[^1].Version;
 

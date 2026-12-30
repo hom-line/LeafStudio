@@ -99,6 +99,7 @@ public sealed class SearchPanel : Panel
             case Key.Down: _vm.Move(+1); break;
             case Key.Up: _vm.Move(-1); break;
             // Enter on a button presses that button
+            case Key.Enter when _box.IsFocused && e.KeyModifiers.HasFlag(KeyModifiers.Control): _vm.ChooseSelectedInCanvas(); break;          // VW2a (D5 A)
             case Key.Enter when _box.IsFocused: _vm.ChooseSelected(); break;
             default: return;
         }

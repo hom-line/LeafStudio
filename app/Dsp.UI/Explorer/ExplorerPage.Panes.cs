@@ -76,7 +76,18 @@ public sealed partial class ExplorerPage
         _detailsGlyph.Content = RecordsUi.Icon(glyph, 48);
         _detailsImage.Source = null;
         _detailsImage.IsVisible = false;
-        if (item is { Kind: ExplorerKind.Image or ExplorerKind.Pdf } && _thumbnails() is { } cache)
+        if (item is not null && _vm.HasPreviews && Preview.PreviewService.KindOf(item.FullPath) is not null)
+        {
+            string at = state;          // VW0b (B3 A): the preview service
+            _ = _vm.Picture(item, Preview.PreviewService.Thumb).ContinueWith(t =>
+            {
+                if (_detailsState != at || t.Result is null) return;
+                _detailsImage.Source = t.Result;
+                _detailsImage.IsVisible = true;
+                _detailsGlyph.IsVisible = false;
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+        else if (item is { Kind: ExplorerKind.Image or ExplorerKind.Pdf } && _thumbnails() is { } cache)
         {
             string at = state;
             _ = cache.Get(new PageItem("explorer:" + item.FullPath, item.Kind == ExplorerKind.Pdf ? "pdf" : "image", item.FullPath)).ContinueWith(t =>

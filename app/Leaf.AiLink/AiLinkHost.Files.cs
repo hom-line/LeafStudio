@@ -10,10 +10,8 @@ namespace Leaf.Bridge;
 /// presses 同意 in the 工作台, which writes it the way a save does (the file as it was goes to Local History first).</summary>
 public sealed partial class AiLinkHost
 {
-    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-
     /// <summary>Folders the 工作台 never writes in (as HumanWorkspaceFileService): the change could never be accepted.</summary>
-    private static readonly HashSet<string> NotWritten = new(StringComparer.OrdinalIgnoreCase) { ".git", "bin", "obj" };
+    private static readonly IReadOnlySet<string> NotWritten = AiFolderFiles.NotWritten;
 
     private string Propose(AiPairing p, JsonObject args)
     {
@@ -54,64 +52,12 @@ public sealed partial class AiLinkHost
         if (Path.GetRelativePath(root, real).Split(Path.DirectorySeparatorChar).SkipLast(1).Any(NotWritten.Contains))
             throw new No("Leaf Studio's 工作台 does not write in .git, bin or obj folders.");
 
-        // what it is now: UTF-8 text, the version that was read
+        // what it is now: UTF-8 text, the version that was read (S6.LH5: AiFolderFiles, as it was here)
         string text = "", eol = "\n";
         string? stamp = null;
-        if (exists)
-        {
-            var info = new FileInfo(real);
-            if (info.Length > 4 * AiLinkContract.MaxProposed) throw new No("Too large: Leaf Studio takes changes of files up to " + AiLinkContract.MaxProposed / 1024 + " KB.");
-            byte[] bytes = File.ReadAllBytes(real);
-            Same(real);
-            stamp = Convert.ToHexString(SHA256.HashData(bytes));
-            if (baseStamp is null || !string.Equals(baseStamp, stamp, StringComparison.OrdinalIgnoreCase))
-                throw new No("The file is not as you read it" + (baseStamp is null ? " (base_sha256 is missing)" : "") + ": read it again with leaf_read_file and give its sha256.");
-            if (Array.IndexOf(bytes, (byte)0) >= 0) throw new No("Leaf Studio only changes UTF-8 text files.");
-            int skip = bytes.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]) ? 3 : 0;
-            try { text = StrictUtf8.GetString(bytes, skip, bytes.Length - skip); }
-            catch (DecoderFallbackException) { throw new No("Leaf Studio only changes UTF-8 text files."); }
-            if (text.Contains("\r\n", StringComparison.Ordinal)) eol = "\r\n";
-        }
+        if (exists) (text, eol, stamp) = Do(() => AiFolderFiles.Current(real, baseStamp));
         else if (baseStamp is not null) throw new No("There is no such file: leave base_sha256 out for a new file.");
-
-        // the line ends of the file, whatever the program sent
-        string Norm(string s)
-        {
-            s = s.Replace("\r\n", "\n", StringComparison.Ordinal);
-            return eol == "\r\n" ? s.Replace("\n", "\r\n", StringComparison.Ordinal) : s;
-        }
-        string after;
-        if (content is not null)
-        {
-            // Leaf Studio hid parts of it from the program: the whole file from the program would lose them
-            if (exists && AiLinkContract.Mask(text) != text) throw new No("Leaf Studio hid parts of this file from you: propose edits, not the whole file.");
-            after = Norm(content);
-        }
-        else
-        {
-            after = text;
-            int n = 0;
-            foreach (var e in edits!)
-            {
-                n++;
-                if (e is not JsonObject o || o["old"] is not JsonValue ov || !ov.TryGetValue<string>(out var old) || o["new"] is not JsonValue nv || !nv.TryGetValue<string>(out var @new))
-                    throw new No("Edit " + n + ": give old and new.");
-                if (old.Length == 0) throw new No("Edit " + n + ": old is empty.");
-                string from = Norm(old), to = Norm(@new);
-                int at = after.IndexOf(from, StringComparison.Ordinal);
-                if (at < 0) throw new No("Edit " + n + ": old is not in the file" + (old.Contains(AiLinkContract.Hidden, StringComparison.Ordinal) ? " (" + AiLinkContract.Hidden + " stands for something hidden: leave it out)" : "") + ". Read it again.");
-                if (after.IndexOf(from, at + 1, StringComparison.Ordinal) >= 0) throw new No("Edit " + n + ": old is in the file more than once: give more of the text around it.");
-                after = after[..at] + to + after[(at + from.Length)..];
-            }
-        }
-        // what was hidden from it cannot come back as the word that hid it
-        if (CountOf(after, AiLinkContract.Hidden) > CountOf(text, AiLinkContract.Hidden))
-            throw new No(AiLinkContract.Hidden + " stands for something Leaf Studio hid from you: it cannot be written. Leave it out of your change.");
-        if (exists && after == text) throw new No("This changes nothing.");
-        int size;
-        try { size = StrictUtf8.GetByteCount(after); }
-        catch (EncoderFallbackException) { throw new No("The text has letters that cannot be written as UTF-8."); }
-        if (size > AiLinkContract.MaxProposed) throw new No("Too large: a changed file may have at most " + AiLinkContract.MaxProposed / 1024 + " KB.");
+        string after = Do(() => AiFolderFiles.After(text, eol, exists, content, edits));
 
         var proposal = new AiFileProposal(Guid.NewGuid(), p.Id, p.Name, root, real, stamp, why, now);
         if (!files.Add(proposal, after)) throw new No("Too much already waits for the person in " + root + " (" + AiFileProposalStore.MostWaiting + "). Wait until they have decided.");
@@ -123,13 +69,6 @@ public sealed partial class AiLinkHost
         }
         return "Sent to the person: proposal " + proposal.Id.ToString("D") + " for " + real + (exists ? "" : " (a new file)")
             + ". Nothing is changed until they press 同意 in Leaf Studio's 工作台. leaf_file_proposals tells what they decided.";
-    }
-
-    private static int CountOf(string text, string word)
-    {
-        int n = 0;
-        for (int at = text.IndexOf(word, StringComparison.Ordinal); at >= 0; at = text.IndexOf(word, at + word.Length, StringComparison.Ordinal)) n++;
-        return n;
     }
 
     private string Proposals(AiPairing p)

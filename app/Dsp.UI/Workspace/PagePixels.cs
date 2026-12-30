@@ -10,7 +10,7 @@ using SkiaSharp;
 namespace DuplexScanPDF.Shell.UI.Workspace;
 
 /// <summary>Premultiplied BGRA pixels, rows packed (stride = width * 4).</summary>
-internal sealed record RawPixels(byte[] Pixels, int Width, int Height);
+public sealed record RawPixels(byte[] Pixels, int Width, int Height);
 
 /// <summary>Pictures of pages and of picture objects for the screen, shared by <see cref="ThumbnailCache"/> and
 /// <see cref="PageCanvas"/>. Everything here reads files or calls the engine, so it runs OFF the UI thread, except

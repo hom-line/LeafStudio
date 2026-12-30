@@ -31,7 +31,11 @@ public sealed record UpdateRequest
     public bool Auto { get; init; }
     public IReadOnlyDictionary<string, string> Texts { get; init; } = new Dictionary<string, string>();
 
-    /// <summary>Texts: working, holders ({0}: the programs), done ({0}: the version), back ({0}), failed ({0}: why), why.* (the reasons).</summary>
+    /// <summary>V1.0.1 (U7 A): the window is laid out right to left (Leaf's language is; texts["dir"] = "rtl").</summary>
+    public bool Rtl => Texts.TryGetValue("dir", out var dir) && dir == "rtl";
+
+    /// <summary>Texts: working, holders ({0}: the programs), done ({0}: the version), back ({0}), failed ({0}: why), why.* (the reasons);
+    /// V1.0.1 (U7 A): title, step.* (the window's steps), kept ({0}: the version it stays at), dir.</summary>
     public string Text(string key, params object[] args)
     {
         string text = Texts.TryGetValue(key, out var t) ? t : Fallback(key);
@@ -46,6 +50,15 @@ public sealed record UpdateRequest
         "back" => "已回到 {0}。/ Back to {0}.",
         "failed" => "更新沒有完成：{0} / The update did not finish: {0}",
         "cancelled" => "沒有更新。/ Not updated.",
+        "title" => "Leaf Studio 更新 / Update",
+        "step.check" => "確認更新包 / Check the package",
+        "step.wait" => "等 Leaf 關閉 / Wait for Leaf to close",
+        "step.backup" => "備份上一版 / Keep the previous version",
+        "step.swap" => "換檔案 / Replace the files",
+        "step.restart" => "重新開啟 / Start again",
+        "step.finish" => "完成 / Finish",
+        "step.back" => "換回上一版 / Put the previous version back",
+        "kept" => "更新沒有完成，還是原本的版本 {0}。/ The update did not finish; you still have {0}.",
         _ => key,
     };
 

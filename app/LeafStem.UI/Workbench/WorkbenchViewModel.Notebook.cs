@@ -68,6 +68,9 @@ public sealed partial class WorkbenchViewModel
         Raise(WorkbenchChange.Document);
     }
 
+    /// <summary>V1.0.1 (U5 A): work goes on here: a command in the 終端機, a notebook's cell, a file being saved.</summary>
+    public bool Busy => Running || _nb.Values.Any(n => n.Busy) || Tabs.Any(t => t.Saving);
+
     /// <summary>The cells of a notebook tab; read again (beside the window) when its document is another one or was changed elsewhere.</summary>
     public NotebookState? Notebook(DocumentTab tab)
     {

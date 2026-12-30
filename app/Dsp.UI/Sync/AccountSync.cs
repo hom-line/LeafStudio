@@ -390,6 +390,7 @@ public sealed class AccountSync : IDisposable
         Reload();
         if (Settings.Provider == "none" || _running || _disposed || _stopping) return Task.FromResult<SyncOutcome?>(null);
         _running = true;
+        Changed?.Invoke();          // ACCOUNT_MENU A2: the account row shows 正在同步
         var settings = Settings;
         string beforeLang = _shell.LanguageChoice;
         Notes.Open = OpenNow();
@@ -496,6 +497,8 @@ public sealed class AccountSync : IDisposable
         catch (TaskCanceledException) { return; }
         if (!ReferenceEquals(_wait, wait) || _disposed) return;
         _wait = null;
+        // ACCOUNT_MENU A7: a change made while a sync runs is not lost: the sync waits for that one to end
+        if (_running) { Schedule(ms); return; }
         _ = SyncNow(quiet: true);
     }
 

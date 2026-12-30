@@ -54,6 +54,13 @@ public sealed partial class ExplorerPage
 
     private void OnToasted(string text, bool error) => _toast.Show(text, error);
 
+    /// <summary>VW0a (W2 A): a file found again; with 不是這個 when it was one.</summary>
+    private void OnFoundToast(string text, string? button)
+    {
+        if (button is null) _toast.Show(text);
+        else _toast.Show(text, button, () => _ = _vm.NotThis());
+    }
+
     /// <summary>A press on the empty part of <paramref name="list"/>, or (詳細資料, as Windows) on a row but not on its words: a box may begin.
     /// False: it is not for a box (a press on an item drags it).</summary>
     private bool PressForBox(ListBox list, PointerPressedEventArgs e)

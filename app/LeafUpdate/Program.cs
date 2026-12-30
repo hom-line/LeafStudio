@@ -18,7 +18,7 @@ internal static class Program
         if (!mine) return 3;
         try
         {
-            using var host = new WindowsHost();
+            using var host = new WindowsHost(Path.Combine(AppFolder.Normal(request.App), AppFolder.Exe));          // its icon
             var result = Installer.Run(request, host);
             return result.Kind is UpdateResult.Installed or UpdateResult.RolledBack ? 0 : 1;
         }

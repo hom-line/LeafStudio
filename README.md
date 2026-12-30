@@ -27,7 +27,11 @@ time. Choose "More info", then "Run anyway", if the checksum matches.
   insert missing pages and reorder them, edit page content, translate a whole
   document side by side, present with a temporary pen, and straighten and
   fix photos of documents.
-- A notes centre for handwritten notes and Markdown notes, with links and a graph.
+- A notes centre for handwritten notes and Markdown notes, with links and a graph,
+  tasks and a board, version history, a health check and backup to a ZIP.
+- A project canvas (turn it on in Settings → Experimental): a project's
+  folders, files and notes as a tree. You can make, rename, move and delete
+  files on it; deleted files go to the Recycle Bin, and Ctrl+Z undoes each step.
 - A workbench with a file explorer, code editor, terminal, Git, a Python
   notebook and viewers. In the file explorer, a folder opens by itself when
   you hold a dragged file over it, and each drive shows how full it is.
@@ -36,6 +40,19 @@ time. Choose "More info", then "Run anyway", if the checksum matches.
   is sent to an outside service.
 - Optional Google account sync and automatic updates. Both are off until you
   turn them on and agree.
+- AI programs that connect over MCP get Leaf Studio's rules first
+  ([docs/AI_RULES.md](docs/AI_RULES.md)): they can only propose changes, which
+  you accept or refuse.
+
+### Support
+
+If Leaf Studio helps you, you are welcome to support it:
+
+- Ko-fi: https://ko-fi.com/homline
+- Crypto (NOWPayments): https://nowpayments.io/donation/homline
+
+The app has the same links in Settings → About. It asks before opening your
+browser and sends no data.
 
 ### Building from source
 
@@ -86,6 +103,17 @@ Leaf Studio 是 Windows 桌面程式，處理掃描文件、PDF、手寫和 Mark
 
 檔案還沒有程式碼簽章，第一次執行時 Windows SmartScreen 可能會警告。
 核對雜湊值相符後，按「其他資訊」，再按「仍要執行」。
+
+### 支持這個專案
+
+如果 Leaf Studio 對你有幫助，歡迎請我喝杯咖啡：
+
+- Ko-fi：https://ko-fi.com/homline
+- 加密貨幣（NOWPayments）：https://nowpayments.io/donation/homline
+
+程式裡「設定 → 關於」也有同樣的連結。按了會先問你，才會打開瀏覽器，不會傳送任何資料。
+
+用 MCP 連上 Leaf Studio 的 AI 程式，會先收到使用規則（[docs/AI_RULES.md](docs/AI_RULES.md)）：只能提案，要你按了才會改。
 
 ### 從原始碼建置
 

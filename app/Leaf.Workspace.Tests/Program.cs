@@ -156,6 +156,17 @@ internal static partial class Program
             Run("WS95-explorer-folders", WS95ExplorerFolders);
             Run("WS96-explorer-in-use", WS96ExplorerInUse);
             Run("WS97-explorer-record", WS97ExplorerRecord);
+            Run("WS130-vw0a-canvas-record", WS130CanvasRecord);          // VW0a (W7 A)
+            Run("WS131-vw0a-build-assets", WS131BuildAssets);          // VW0a part 2 (W1 A)
+            Run("WS132-vw0a-leaf-changes", WS132LeafChanges);          // (W2 step 1)
+            Run("WS133-vw0a-watcher-changes", WS133WatcherChanges);          // (W2 steps 2, 3, 5)
+            Run("WS134-vw0a-no-file-number", WS134NoFileNumber);          // (W2 step 4)
+            Run("WS135-vw0a-not-this", WS135NotThis);          // (W2 A)
+            Run("WS136-vw0a-references", WS136References);          // (W4, W5 A)
+            Run("WS137-vw0a-records-more", WS137RecordsMore);          // (W8 A)
+            Run("WS138-vw0b-locate", WS138Locate);          // VW0b (W12 A)
+            Run("WS139-vw0b-preview-path", WS139PreviewPath);          // (W9 A)
+            Run("WS140-vw2b-find-by-number", WS140FindByNumber);          // VW2b (D14 A)
             // S6.24 (N6 A): cancelling a source registration
             Run("WS98-cancel-source", WS98CancelSource);
             Run("WS99-cancel-then-register", WS99CancelThenRegister);

@@ -181,9 +181,20 @@ public static class RenamePlanner
         var problems = new List<string>();
         var self = notes.FirstOrDefault(e => e.DocumentId == renamed);
         if (self is null) return new RenamePlan("", newTitle, [], ["NOTE_NOT_IN_INDEX"]);
-        if (!self.IsVerifiedNote) return new RenamePlan(self.Title, newTitle, [], ["NOTE_NOT_RENAMEABLE"]);   // LN1: .md renames come with the editor (LN2)
+        if (!self.IsVerifiedNote && !self.IsMarkdownNote) return new RenamePlan(self.Title, newTitle, [], ["NOTE_NOT_RENAMEABLE"]);
         string oldTitle = WikiLinks.NormalizeTitle(self.Title), title = WikiLinks.NormalizeTitle(newTitle);
         if (!WikiLinks.IsLinkableTitle(title)) problems.Add("NEW_TITLE_NOT_LINKABLE");
+        if (self.IsMarkdownNote && WikiLinks.IsLinkableTitle(title))
+        {
+            // LN2 (E11 A): a Markdown note's title is its file name, so the new one must be usable as one and free
+            if (!string.Equals(Markdown.MdNoteFiles.FileTitle(title), title, StringComparison.Ordinal)) problems.Add("NEW_TITLE_NOT_FILE");
+            else
+            {
+                string target = Markdown.MdNoteFiles.RenamedPath(self, title);
+                if ((File.Exists(target) || Directory.Exists(target)) && !string.Equals(Path.GetFullPath(target), Path.GetFullPath(self.Path), StringComparison.OrdinalIgnoreCase))
+                    problems.Add("NEW_FILE_EXISTS");
+            }
+        }
         if (notes.Any(e => e.DocumentId != renamed && (WikiLinks.TitleComparer.Equals(WikiLinks.NormalizeTitle(e.Title), title) ||
                                                         e.Aliases.Any(a => WikiLinks.TitleComparer.Equals(a, title)))))
             problems.Add("NEW_TITLE_TAKEN");

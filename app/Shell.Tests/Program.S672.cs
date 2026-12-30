@@ -115,8 +115,10 @@ internal static partial class Program
             // the model: no tool, no word of the 終端機 in what Leaf Chat can call (Leaf Chat's own 命令 run apart, each one approved there)
             string chatCode = string.Join("\n", Directory.EnumerateFiles(Path.Combine(_repo, "app", "Dsp.UI"), "*.cs", SearchOption.AllDirectories)
                 .Where(f => f.Contains("\\HomeChat\\") || f.Contains("\\Chat\\")).Select(File.ReadAllText));
+            // S6.LH5 (user 2026-12-28:「T622、T674 照建議改」): only a way to the 終端機 is refused; the word Workbench is not (LH5 gives Leaf Chat
+            // the 工作台's files, G1-G13 A). Before: no "Workbench" anywhere in Leaf Chat's code.
             True(!chatCode.Contains("TerminalPanel") && !chatCode.Contains("RunSwitch") && !chatCode.Contains("RunActive") && !chatCode.Contains("SendLine(")
-                && !chatCode.Contains("Workbench") && !chatCode.Contains("StemProcess"), "Leaf Chat cannot reach the 終端機");
+                && !chatCode.Contains("StemProcess"), "Leaf Chat cannot reach the 終端機");
         }
         finally { S672Close(b); }
 

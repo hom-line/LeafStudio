@@ -334,13 +334,13 @@ internal static partial class Program
             Pump(() => S621Has(view, HN.Bar));
             var home = S644Home(view);
             var (fake, _, _) = S650Fake(vm.HomeChat);
-            home.ShowSettings("general");
+            Am2Settings(view, vm, home, "general");          // ACCOUNT_MENU segment 2 (B7 A): the 設定 page's Leaf Chat · 一般
             Pump(() => S621Has(view, HN.SetVoice) && Named<TextBlock>(view, HN.SetVoice).Text == string.Format(System.Globalization.CultureInfo.CurrentCulture, vm.T("chat.voice.engine"), "假的辨識引擎"));
-            home.CloseOverlay();
+            home = Am2Back(view, vm);
             fake.Found = null;
-            home.ShowSettings("general");
+            Am2Settings(view, vm, home, "general");
             Pump(() => S621Has(view, HN.SetVoice) && Named<TextBlock>(view, HN.SetVoice).Text == vm.T("chat.voice.engine.none"));
-            home.CloseOverlay();
+            home = Am2Back(view, vm);
 
             // 🎤 is no longer 之後才做
             fake.Found = new DictationEngine("假的辨識引擎", true);

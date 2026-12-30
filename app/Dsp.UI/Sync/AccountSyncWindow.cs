@@ -51,6 +51,24 @@ public sealed class AccountSyncWindow : Window
     private string T(string key) => _shell.T(key);
     private bool English => ShellText.EnglishBase(_shell.Language);
 
+    /// <summary>ACCOUNT_MENU A4: opened from Leaf Chat's account menu, with what was picked there started at once
+    /// (<c>now</c>, <c>contents</c>, <c>folder</c>, <c>google</c>, <c>stop</c>; anything else: only the window).
+    /// The same steps as the window's own buttons: the same questions and messages.</summary>
+    public AccountSyncWindow(ShellViewModel shell, AccountSync sync, string? start) : this(shell, sync)
+    {
+        Opened += (_, _) =>
+        {
+            switch (start)
+            {
+                case "now": if (_now.IsEnabled) _ = SyncNow(); break;
+                case "contents": _ = Contents(null, ""); break;
+                case "folder": _ = FolderSetup(); break;
+                case "google": _ = GoogleConnect(); break;
+                case "stop": if (_stop.IsEnabled) _ = StopSync(); break;
+            }
+        };
+    }
+
     public AccountSyncWindow(ShellViewModel shell, AccountSync sync)
     {
         _shell = shell;

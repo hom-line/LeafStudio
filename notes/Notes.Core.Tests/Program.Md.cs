@@ -252,7 +252,12 @@ internal static partial class Program
         True(TitleSuggestions.Find(entries, "只在").Any(s => s.Title == "只在 md"), "suggestions include .md");
         True(RenamePlanner.Plan(entries, t2.Id, "只在 md").Problems.Contains("NEW_TITLE_TAKEN"), "a .md file name is taken");
         True(RenamePlanner.Plan(entries, t2.Id, "別名甲").Problems.Contains("NEW_TITLE_TAKEN"), "a .md alias is taken");
-        True(RenamePlanner.Plan(entries, Id("只在 md", ".md"), "新").Problems.SequenceEqual(["NOTE_NOT_RENAMEABLE"]), ".md renames wait for LN2");
+        // LN2 (E11 A; the user agreed to change this check on 2026-12-28): a .md can be renamed now; its title is its file name
+        var onlyMd = entries.Single(e => e.DocumentId == Id("只在 md", ".md"));
+        True(RenamePlanner.Plan(entries, onlyMd.DocumentId, "新").Problems.Count == 0, ".md can be renamed (LN2)");
+        True(RenamePlanner.Plan(entries, onlyMd.DocumentId, "甲/乙").Problems.Contains("NEW_TITLE_NOT_FILE"), "a title that cannot be a file name is refused");
+        Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(onlyMd.Path)!, "佔用.md"));
+        True(RenamePlanner.Plan(entries, onlyMd.DocumentId, "佔用").Problems.Contains("NEW_FILE_EXISTS"), "a file name already there is refused");
     }
 
     private static void MdWriteSafe()

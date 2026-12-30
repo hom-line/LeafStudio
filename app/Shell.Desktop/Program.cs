@@ -10,13 +10,15 @@ using DuplexScanPDF.Shell.UI;
 
 namespace DuplexScanPDF.Shell.Desktop;
 
-internal static class Program
+internal static partial class Program
 {
     /// <summary>
     /// Leaf Studio.exe (S6.20 R3 A; DuplexScanPDF.exe until S6.19; S4.0 shell: one window, D57). Options:
     ///   --smoke &lt;seconds&gt; &lt;result.json&gt; --scenario shell-tour
     ///       open the window, visit home, every mode page, notes (until the notes are loaded), settings, home;
     ///       wait for the algorithm service's ping; close. Records the longest UI-thread gap (CLAUDE.md rule 6).
+    ///   --smoke &lt;seconds&gt; &lt;result.json&gt; --scenario project-canvas --folder &lt;folder&gt;
+    ///       VW2a: a project with that folder, its 專案畫布: 全部顯示, zoom, pan, 縮略圖, search (SmokeCanvas).
     ///   --canvas-selftest &lt;result.json&gt; &lt;data folder&gt; &lt;port&gt;
     ///       S6.49: the Canvas preview (WebView2) in a window of its own (CanvasSelfTest).
     ///   --media-selftest &lt;result.json&gt; &lt;work folder&gt; &lt;port&gt;
@@ -94,6 +96,12 @@ internal static class Program
             {
                 int sc = Array.IndexOf(args, "--scenario");
                 string scenario = sc >= 0 && sc + 1 < args.Length ? args[sc + 1] : "shell-tour";
+                if (scenario == "project-canvas")
+                {
+                    int fo = Array.IndexOf(args, "--folder");
+                    if (fo < 0 || fo + 1 >= args.Length) { Console.Error.WriteLine("--folder is needed"); return 2; }
+                    return SmokeCanvas(builder, double.Parse(args[smoke + 1], System.Globalization.CultureInfo.InvariantCulture), args[smoke + 2], args[fo + 1]);
+                }
                 if (scenario != "shell-tour") { Console.Error.WriteLine("unknown scenario: " + scenario); return 2; }
                 return Smoke(builder, double.Parse(args[smoke + 1], System.Globalization.CultureInfo.InvariantCulture), args[smoke + 2]);
             }

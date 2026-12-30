@@ -36,6 +36,9 @@ public sealed class ChatLine(string role, string text)
     /// <summary>The bridge's short summary or error code.</summary>
     public string ToolSummary { get; internal set; } = "";
     internal TaskCompletionSource<bool>? Decision { get; set; }
+    /// <summary>S6.LH7: a cli_run card's command and shell as they would run (the evaluation reads them).</summary>
+    internal string? CliCommand { get; set; }
+    internal string? CliShell { get; set; }
     /// <summary>S6.70 (spec 3.3): why the person said no (their words; given to the model as data); empty when none was written.</summary>
     internal string Reason { get; set; } = "";
     /// <summary>S6.70 (J5 A): the command the person wrote in place of this one; it is asked again on a new card.</summary>
@@ -88,6 +91,14 @@ public sealed class ChatLine(string role, string text)
     public bool ContextCompact { get; internal set; }
     /// <summary>S6.LH3 (D2-D4 A): the to-do list (on the answer: the latest of it, kept; on its line of role <see cref="ChatTodos.Role"/>: shown).</summary>
     public IReadOnlyList<ChatTodo>? Todos { get; internal set; }
+
+    /// <summary>S6.LH5 (G5, G12 A): the files this answer proposed to change (its turn card); kept.</summary>
+    public IReadOnlyList<ChatChange>? Changes { get; internal set; }
+
+    /// <summary>S6.LH5 (G8 A): the turn card's last run of the tests (not kept); 還原這一回合 asks first; something of the card is going on.</summary>
+    public ChatTestRun? TurnTests { get; internal set; }
+    public bool UndoAsking { get; internal set; }
+    public bool TurnBusy { get; internal set; }
     /// <summary>S6.LH3 (D10 A): a question typed while the answer came, given to the model in the middle of it.</summary>
     public bool Steer { get; internal set; }
     /// <summary>S6.LH3: a question of the person (not an interjection).</summary>
@@ -156,6 +167,10 @@ public sealed partial class HomeChatViewModel : IDisposable
 
     private Task<bool> _prefsSaving = Task.FromResult(true);
 
+    /// <summary>ACCOUNT_MENU segment 2: the window a button on the 設定 page's Leaf Chat cards asked for ("memory", "eval",
+    /// "backup.export", "backup.import", "cloud.add", "cloud:&lt;id&gt;"); the chat page opens it when it comes back.</summary>
+    internal string? Asked { get; set; }
+
     /// <summary>agy S6.43 #7: written off the window's thread, one after another; false when the settings could not be written.</summary>
     public Task<bool> SavePrefs()
     {
@@ -179,6 +194,16 @@ public sealed partial class HomeChatViewModel : IDisposable
 
     /// <summary>S6.43: a conversation was written, renamed, moved or deleted (the side bar reads the list again).</summary>
     public event Action? Stored;
+
+    /// <summary>ACCOUNT_MENU A7 (user: 「聊天筆記也自動」): this computer wrote a conversation (not one that came from another
+    /// computer): a sync follows a few seconds later.</summary>
+    public event Action? SavedHere;
+
+    private void StoredHere()
+    {
+        Stored?.Invoke();
+        SavedHere?.Invoke();
+    }
 
     /// <summary>S6.83t: conversations came from another computer: the list is read again.</summary>
     internal void Arrived(IReadOnlyCollection<string>? copiedBeside = null)
@@ -299,10 +324,10 @@ public sealed partial class HomeChatViewModel : IDisposable
     private bool Send(string text, int max, bool? noTools, bool keep = true)
     {
         text = text.Trim();
-        if (_disposed || Answering || text.Length == 0) return false;
+        if (_disposed || Answering || text.Length == 0 || EvalRunning) return false;          // S6.LH6 (E13 A): not while an evaluation runs
         // S6.48 (N6, N7 A): a cloud model only with the network on and this conversation agreed to
         var cloud = CloudNow;
-        if (Prefs.Model.StartsWith(ChatNetwork.CloudPrefix, StringComparison.Ordinal) && (cloud is null || !Network.Allowed || CloudNeedsConsent)) return false;
+        if (Eval is null && Prefs.Model.StartsWith(ChatNetwork.CloudPrefix, StringComparison.Ordinal) && (cloud is null || !Network.Allowed || CloudNeedsConsent)) return false;
         if (text.Length > max) text = text[..max];
         ClearGhost();          // S6.LH3 (D13 A)
         // S6.74 (T6 A): what 問 Leaf Chat put in the box goes with no tools
@@ -332,6 +357,8 @@ public sealed partial class HomeChatViewModel : IDisposable
         if (ask.Tools is not null || local is { Count: > 0 }) ask = ask with { Todos = ChatTodos.Carried(LastTodos()) };
         // S6.LH4 (M8, M9 A): the memory taken at the first question; a cloud model gets 「關於我」 only. M6 A: a local model with tools may propose
         ask = ask with { Memory = ChatMemory.Prompt(TakeMemory(), cloud is not null), MayPropose = cloud is null && !readOnly && MayPropose };
+        // S6.LH5 (G2, G11, G13 A): the 工作台's tools, when they are on, a folder is open there and the question asks for them (a cloud model too)
+        if (!readOnly && WorkbenchFor(text) is { } bench) ask = ask with { WorkbenchRoot = bench };
         // S6.LH2 (C1-C4, C7, C8 A): how long it is; a local model's long conversation is written short first, a cloud one's only when asked
         var plan = PlanContext(ask, cloud);
         ask = ask with { ExchangeBudget = plan.Budget };
@@ -370,12 +397,12 @@ public sealed partial class HomeChatViewModel : IDisposable
                 l.Side.Length == 0 ? null : new ChatSide(l.Side, l.SideModel, [.. groups[l.Group].Where(o => !ReferenceEquals(o, l))
                     .Select(o => new ChatOther(o.Side, o.SideModel, o.Text, o.Stopped))]), l.Done.Length > 0 ? l.Done : null, l.Broke, l.Role == "assistant" ? l.Todos : null, l.Steer,
                 // CHAT_VERSIONS (V6 A): the one shown as it is now, with the others
-                l.Versions.Count >= 2 ? VersionsNow(l) : null, l.Versions.Count >= 2 ? l.Shown : 0))];
+                l.Versions.Count >= 2 ? VersionsNow(l) : null, l.Versions.Count >= 2 ? l.Shown : 0, l.Role == "assistant" ? l.Changes : null))];
     }
 
     /// <summary>Whether a line is one of the turns kept. S6.52 (agy #6): an answer without words is kept when it says what its tools did.</summary>
     private static bool Kept(ChatLine l) =>
-        l.Role is not ("tool" or ChatTodos.Role) && (l.Problem is null || l.Done.Length > 0) && (l.Role == "user" || l.Text.Length > 0 || l.Done.Length > 0) && (l.Side.Length == 0 || l.Chosen);
+        l.Role is not ("tool" or ChatTodos.Role) && (l.Problem is null || l.Done.Length > 0) && (l.Role == "user" || l.Text.Length > 0 || l.Done.Length > 0 || l.Changes is { Count: > 0 }) && (l.Side.Length == 0 || l.Chosen);
 
     /// <summary>S6.68 (F5 A): for every line, how many turns are kept up to and with it (<see cref="TurnCountTo"/> for all lines at once).</summary>
     public int[] TurnCounts()
@@ -428,8 +455,9 @@ public sealed partial class HomeChatViewModel : IDisposable
                 ask = ask with { Recent = ChatToolResults.Recent(done, open) };
             }
             // S6.48 (N6 A): a cloud model for this question only (its key read here, off the window's thread)
-            using var cloudRuntime = cloud is not null ? new CloudRuntime(this, cloud) : null;
-            IChatRuntime? runtime = cloudRuntime ?? (_runtime ??= _makeRuntime());
+            using var cloudRuntime = cloud is not null && Eval is null ? new CloudRuntime(this, cloud) : null;
+            // S6.LH6 (E13 A): an evaluation's Leaf Chat uses the model Leaf Chat has (never one of its own)
+            IChatRuntime? runtime = Eval?.Runtime ?? cloudRuntime ?? (_runtime ??= _makeRuntime());
             if (runtime is null) problem = "runtime";
             else
             {
@@ -451,18 +479,22 @@ public sealed partial class HomeChatViewModel : IDisposable
                     for (int round = 0; ; round++)
                     {
                     IReadOnlyList<ChatCall>? calls = null;
+                    Eval?.Sink(new ChatEvalEvent.Round());          // S6.LH6 (E9 A)
                     // agy S6.45 #1: only the tools given in this round may be called
                     // agy649 #9: after a round, what is still on (the switch, the servers, the tools turned off)
                     if (round > 0 && local is not null) local = await Dispatcher.UIThread.InvokeAsync(() => _disposed ? [] : LocalToolMap());
                     var offered = ask.Tools is null ? [] : ChatToolCatalog.Pick(question, used).ToHashSet(StringComparer.Ordinal);
                     // S6.LH3 (D1 A): the to-do list whenever there are tools
                     if (offered.Any(ChatToolCatalog.Asks)) changes = true;
-                    bool anyTools = ask.Tools is not null || local is not null;
+                    bool anyTools = ask.Tools is not null || local is not null || ask.WorkbenchRoot is not null || Eval is { Todo: true } or { Memory: true };
                     toolsOffered |= anyTools;
                     var toolsNow = ask.Tools is null ? new JsonArray() : ChatToolCatalog.Tools([.. offered]);
                     if (local is not null) foreach (var t in LocalTools(local)) toolsNow.Add(t!.DeepClone());
-                    if (anyTools) toolsNow.Add(ChatTodos.ToolSpec());
-                    if (anyTools && ask.MayPropose) toolsNow.Add(ChatMemoryTool.ToolSpec());          // S6.LH4 (M6 A)
+                    // S6.LH5 (G11 A): the 工作台's two tools alone give no other tool
+                    bool others = ask.Tools is not null || local is not null || Eval is { Todo: true } or { Memory: true };          // S6.LH6: a case's own tools
+                    if (others && Eval is not { Todo: false }) toolsNow.Add(ChatTodos.ToolSpec());
+                    if (others && ask.MayPropose) toolsNow.Add(ChatMemoryTool.ToolSpec());          // S6.LH4 (M6 A)
+                    if (ask.WorkbenchRoot is not null) { toolsNow.Add(ChatWorkbenchTools.ReadSpec()); toolsNow.Add(ChatWorkbenchTools.ProposeSpec()); }          // S6.LH5
                     var now = !anyTools ? ask : ask with { Exchange = [.. exchange], Tools = toolsNow, LastRound = !again && round >= ChatToolCatalog.MaxRounds, Again = again };
                     // S6.LH1 (H4 A): the service is busy: the answer says so until it begins (停止 still stops)
                     now = now with { Waiting = w => { Interlocked.Exchange(ref waited, 1); Dispatcher.UIThread.Post(() => ShowWait(answer, w)); } };
@@ -493,6 +525,7 @@ public sealed partial class HomeChatViewModel : IDisposable
                         if (part.Usage is { } usage)
                         {
                             if (usage.Sent > 0) ChatContext.Learn(ratioOf, usage.Sent, usage.Prompt);       // S6.LH2 (C3 A)
+                            Eval?.Sink(new ChatEvalEvent.Used(usage));          // S6.LH6 (E9 A)
                             Dispatcher.UIThread.Post(() => { if (!_disposed && Lines.Contains(answer)) { Usage = usage; Raise(false); } });
                         }
                         // agy S6.45 #6: all rounds together at most as long as one answer
@@ -600,7 +633,7 @@ public sealed partial class HomeChatViewModel : IDisposable
                         // S6.LH1 (H5 A, graded): a call that changes something (or an MCP tool) is counted before it is done; going round
                         // in circles, this call and the rest are not done, each still gets its answer
                         bool changing = local is not null && local.ContainsKey(call.Name)
-                            || ChatToolCatalog.ActionOf(call.Name) is { } kind && ChatToolCatalog.Asks(kind);
+                            || ChatToolCatalog.ActionOf(call.Name) is { } kind && ChatToolCatalog.Asks(kind) || call.Name == ChatWorkbenchTools.ProposeName;          // S6.LH5
                         var verdict = looped ? ChatLoopGuard.Verdict.Stop : changing ? guard.Before(call.Name, call.Arguments) : ChatLoopGuard.Verdict.Go;
                         if (verdict == ChatLoopGuard.Verdict.Stop)
                         {
@@ -615,9 +648,12 @@ public sealed partial class HomeChatViewModel : IDisposable
                         bool wrong;
                         if (call.Name == ChatTodos.Tool) (result, wrong) = await WriteTodos(call, answer, todo).ConfigureAwait(false);          // S6.LH3
                         else if (call.Name == ChatMemoryTool.Name && ask.MayPropose) (result, wrong) = await ProposeMemory(call, answer, stop.Token, ++proposed).ConfigureAwait(false);          // S6.LH4
+                        else if (call.Name == ChatWorkbenchTools.ReadName && ask.WorkbenchRoot is { } readIn) (result, wrong) = await ReadWorkbench(call, answer, readIn, cloud, stop.Token).ConfigureAwait(false);          // S6.LH5
+                        else if (call.Name == ChatWorkbenchTools.ProposeName && ask.WorkbenchRoot is { } proposeIn) (result, wrong) = await ProposeWorkbench(call, answer, proposeIn, stop.Token).ConfigureAwait(false);
                         else if (local is not null && local.TryGetValue(call.Name, out var target) && (changes = true)) (result, wrong) = await CallLocal(call, target, answer, stop.Token, memory).ConfigureAwait(false);
                         else if (ask.Tools is not null && _tools is { } tools) (result, wrong) = await CallOnce(tools, call, answer, stop.Token, offered, memory).ConfigureAwait(false);
                         else (result, wrong) = (ChatToolCatalog.Result(new JsonObject { ["status"] = "denied", ["error"] = new JsonObject { ["code"] = "BRIDGE_UNSUPPORTED", ["detail"] = "unknown tool" } }), true);
+                        Eval?.Sink(new ChatEvalEvent.Tool(call.Name, call.Arguments, result, wrong));          // S6.LH6 (E9 A)
                         if (wrong) bad++;
                         else if (ChatToolCatalog.ActionOf(call.Name) is { } action && offered.Contains(action)) used.Add(action);
                         // S6.LH1 (graded): a read is counted with what it answered (no progress), a state still going only after many
@@ -1411,7 +1447,7 @@ public sealed partial class HomeChatViewModel : IDisposable
     /// (agy S6.44 #5: then nothing is stopped).</summary>
     public bool Release()
     {
-        if (Answering || _disposed) return false;
+        if (Answering || _disposed || EvalRunning) return false;          // S6.LH6: an evaluation uses it
         var runtime = _runtime;
         if (runtime is not null) _ = Task.Run(runtime.Release);
         Usage = null;
@@ -1487,7 +1523,7 @@ public sealed partial class HomeChatViewModel : IDisposable
         foreach (var t in c.Turns)
         {
             var line = new ChatLine(t.Role, t.Text) { Stopped = t.Stopped, Broke = t.Broke, Attachments = t.Attachments ?? [], Citations = t.Citations ?? [], Done = t.Done ?? "",
-                Todos = t.Role == "assistant" ? t.Todos : null, Steer = t.Role == "user" && t.Steer };
+                Todos = t.Role == "assistant" ? t.Todos : null, Steer = t.Role == "user" && t.Steer, Changes = t.Role == "assistant" ? t.Changes : null };
             // CHAT_VERSIONS (V9 A): the turn's own text is the one shown
             if (t.Role == "assistant" && t.Versions is { Count: >= 2 } versions)
             {
@@ -1558,7 +1594,7 @@ public sealed partial class HomeChatViewModel : IDisposable
     }
 
     private void Told(Task done) =>
-        done.ContinueWith(_ => Dispatcher.UIThread.Post(() => { if (!_disposed) Stored?.Invoke(); }), TaskScheduler.Default);
+        done.ContinueWith(_ => Dispatcher.UIThread.Post(() => { if (!_disposed) StoredHere(); }), TaskScheduler.Default);
 
     /// <summary>Tests: what is being written, and a write held back until <paramref name="gate"/> ends.</summary>
     internal Task Saving => _saving;
@@ -1581,7 +1617,7 @@ public sealed partial class HomeChatViewModel : IDisposable
             bool failed = !(t.IsCompletedSuccessfully && t.Result.Item1);
             string kept = t.IsCompletedSuccessfully ? t.Result.Item2 : "";
             if (_disposed) return;
-            Stored?.Invoke();
+            StoredHere();
             if (Id != id) return;          // codex677 #13: another conversation is shown now
             if (failed == SaveFailed && kept == Recovered) return;
             (SaveFailed, Recovered) = (failed, failed ? kept : "");
@@ -1598,6 +1634,7 @@ public sealed partial class HomeChatViewModel : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
+        StopWatchingProposals();          // S6.LH5
         // CHAT_RISKS R4a A: Leaf Studio ends while an answer comes: what came is kept first (stopped there, as 新對話 does) and written
         // (at most 2 s; then it ends anyway)
         KeepWhatCame();

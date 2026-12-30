@@ -17,6 +17,22 @@ public static class GraphNoteEdits
         var plan = RenamePlanner.Plan(entries, entry.DocumentId, title);
         if (plan.Problems.Contains("NEW_TITLE_TAKEN")) return (false, "detail.title.taken", [title]);
         if (plan.Problems.Contains("NEW_TITLE_NOT_LINKABLE")) return (false, "detail.title.unusable", []);
+        if (plan.Problems.Contains("NEW_TITLE_NOT_FILE")) return (false, "md.title.not_file", []);
+        if (plan.Problems.Contains("NEW_FILE_EXISTS")) return (false, "md.title.file_exists", [title]);
+        if (entry.IsMarkdownNote)
+        {
+            // LN2 (E11 A): the .md file gets the new name; the links in the other notes follow
+            try
+            {
+                var r = MdRenameApplier.Apply(new RestorePointStore(env.RestoreDirectory), plan, entries, entry, null);
+                return Outcome(r.Result, "graph.edit.renamed", title, plan.Notes.Count);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                DuplexScanPDF.Dsp.Diagnostics.Record(ex);
+                return (false, "graph.edit.failed", [ex.Message]);
+            }
+        }
         try
         {
             var snapshot = FlowTextEditor.ReadSnapshot(entry);
@@ -38,6 +54,23 @@ public static class GraphNoteEdits
     /// <summary>Adds <paramref name="line"/> on a new line at the end of the note's last page text.</summary>
     public static (bool Ok, string Key, object?[] Args) AppendLine(NotesEnvironment env, NoteIndexEntry entry, string line)
     {
+        if (entry.IsMarkdownNote)
+        {
+            // LN2 (E11 A): a line at the end of the .md file
+            try
+            {
+                string text = File.ReadAllText(entry.Path);
+                string eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+                string next = text.Length == 0 ? line + eol : text.TrimEnd('\r', '\n') + eol + line + eol;
+                var r = Markdown.MdNoteWriter.Apply(new RestorePointStore(env.RestoreDirectory), "link: " + Path.GetFileName(entry.Path), [Markdown.MdEdits.WholeTextJob(entry, next)]);
+                return Outcome(r, "graph.edit.linked", line, entry.Title);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                DuplexScanPDF.Dsp.Diagnostics.Record(ex);
+                return (false, "graph.edit.failed", [ex.Message]);
+            }
+        }
         try
         {
             var snapshot = FlowTextEditor.ReadSnapshot(entry);

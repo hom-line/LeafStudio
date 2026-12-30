@@ -108,7 +108,9 @@ public sealed class ChatHistory(string folder)
                     // S6.LH3 (D3, D10 A)
                     ChatTodos.FromJson(t["todos"]), (string?)t["role"] == "user" && t["steer"]?.GetValueKind() == JsonValueKind.True,
                     // CHAT_VERSIONS (V9 A): an answer's versions
-                    (string?)t["role"] == "user" ? null : VersionsOf(t["versions"]), t["shown"] is JsonValue sh && sh.TryGetValue(out int shown) ? shown : 0))
+                    (string?)t["role"] == "user" ? null : VersionsOf(t["versions"]), t["shown"] is JsonValue sh && sh.TryGetValue(out int shown) ? shown : 0,
+                    // S6.LH5 (G12 A): the files the answer proposed to change
+                    (string?)t["role"] == "user" ? null : ChatChange.FromJson(t["changes"])))
                 .Select(t => t.Versions is { } v && v.Count >= 2 ? t with { Shown = Math.Clamp(t.Shown, 0, v.Count - 1) } : t with { Versions = null, Shown = 0 }).ToList();
             // S6.47: not understood, left out
             ChatBranch? from = o["branch"] is JsonObject br && Guid.TryParse(Str(br["parent"]), out var parent) && parent != id
@@ -279,6 +281,7 @@ public sealed class ChatHistory(string folder)
         if (t.Broke) o["broke"] = true;          // codex677 #12
         if (t.Steer) o["steer"] = true;          // S6.LH3 (D10 A)
         if (t.Todos is { Count: > 0 } todos) o["todos"] = ChatTodos.ToJson(todos);          // S6.LH3 (D3 A)
+        if (ChatChange.ToJson(t.Changes) is { } changes) o["changes"] = changes;          // S6.LH5 (G12 A)
         if (t.Done is { Length: > 0 } done) o["done"] = done;
         // CHAT_VERSIONS (V9 A): only when there are 2 or more; the turn's own text is the one shown
         if (t.Versions is { Count: >= 2 } versions)
@@ -311,6 +314,7 @@ public sealed class ChatHistory(string folder)
         if (v.Model.Length > 0) o["model"] = v.Model;
         if (v.At is { } at) o["at"] = at.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
         if (v.Todos is { Count: > 0 } todos) o["todos"] = ChatTodos.ToJson(todos);
+        if (ChatChange.ToJson(v.Changes) is { } changes) o["changes"] = changes;          // S6.LH5 (G12 A)
         return o;
     }
 
@@ -322,7 +326,7 @@ public sealed class ChatHistory(string folder)
         var all = a.OfType<JsonObject>().Select(v => new ChatVersion(Cut(Str(v["text"]), ChatModelClient.MaxAnswerChars), v["stopped"]?.GetValueKind() == JsonValueKind.True,
             v["broke"]?.GetValueKind() == JsonValueKind.True, Str(v["done"]) is { Length: > 0 } done ? ChatToolResults.Head(done, MaxDone) : null, ChatKnowledge.FromJson(v["citations"]),
             Cut(Str(v["model"]), 120), DateTimeOffset.TryParse(Str(v["at"]), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var at) ? at : null,
-            ChatTodos.FromJson(v["todos"]))).ToList();
+            ChatTodos.FromJson(v["todos"]), ChatChange.FromJson(v["changes"]))).ToList();
         return all.Count >= 2 ? all.Count > ChatVersion.Max ? all[^ChatVersion.Max..] : all : null;
     }
 

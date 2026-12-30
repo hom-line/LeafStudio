@@ -183,8 +183,9 @@ public sealed class ExplorerProjects : IDisposable
 
     internal bool HasCatalog => !string.IsNullOrWhiteSpace(_base) && File.Exists(Path.Combine(_base, "catalog", "leaf.sqlite"));
 
-    public void Record(string action, string path, string? target, string result, string? sha256) =>
-        Service()?.FileOps.RecordFromExplorer(action, path, target, result, sha256);
+    /// <summary><paramref name="by"/>: "explorer" or "canvas" (VW0a, W7 A), the row's detail.</summary>
+    public void Record(string action, string path, string? target, string result, string? sha256, string by = "explorer", string? undid = null) =>
+        Service()?.FileOps.RecordFromExplorer(action, path, target, result, sha256, by, undid);
 
     /// <summary>The project whose folder holds <paramref name="folder"/> (null: none).</summary>
     public ExplorerProject? ProjectOf(string folder)
@@ -210,6 +211,22 @@ public sealed class ExplorerProjects : IDisposable
     public FilePreview? Preview(ExplorerScopeRoot root, ExplorerItem item, CancellationToken cancel) =>
         Service()?.FileOps.Preview(new RootId(root.Id), new FileEntry(item.Name, Path.GetRelativePath(root.Path, item.FullPath), false, item.Length,
             new DateTimeOffset(item.ModifiedUtc, TimeSpan.Zero)), cancel) is { Ok: true } r ? r.Value : null;
+
+    /// <summary>VW0b (W9 A): the checks of <see cref="Preview"/> only (permission, inside the folder, not changed since listed);
+    /// true: the preview service may read the file.</summary>
+    public bool MayPreview(ExplorerScopeRoot root, ExplorerItem item) =>
+        Service()?.FileOps.PreviewPath(new RootId(root.Id), new FileEntry(item.Name, Path.GetRelativePath(root.Path, item.FullPath), false, item.Length,
+            new DateTimeOffset(item.ModifiedUtc, TimeSpan.Zero))) is { Ok: true };
+
+    /// <summary>VW0b (W12 A): the project and Leaf ID of a file (in a project folder, or a reference); null: neither. Off the UI thread.</summary>
+    public FileLocation? Locate(string fullPath) => Service()?.FileOps.IdOf(fullPath);
+
+    /// <summary>VW0b (W12 A): where the file with this Leaf ID is now (null: no such ID). Off the UI thread.</summary>
+    public FileLocation? Locate(Guid asset) => Service()?.FileOps.PathOf(asset);
+
+    /// <summary>VW0b (B1 A): whose preview a file's is: its project and Leaf ID (null: not a project's file; kept in memory only).</summary>
+    public (string Project, string? Asset)? PreviewOwner(string fullPath) =>
+        Locate(fullPath) is { } l ? (LeafIds.Format(l.Project), l.Asset?.ToString("D")) : null;
 
     /// <summary>搜尋專案內容 in the project of <paramref name="folder"/>: its notes, sources and artifacts (S6.6).</summary>
     public IReadOnlyList<ExplorerHit> Search(string folder, string query)

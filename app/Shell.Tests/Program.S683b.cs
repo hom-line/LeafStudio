@@ -38,7 +38,7 @@ internal static partial class Program
     [SupportedOSPlatform("windows")]
     private static void T762PipeProposals()
     {
-        Eq(21, AiLinkContract.Tools.Count, "9 for the folders, 9 for the projects, 3 for changes of files");
+        Eq(22, AiLinkContract.Tools.Count, "9 for the folders, 9 for the projects, 3 for changes of files, leaf_rules (V1.0.0 R1 A; the user agreed to 22, 2026-12-30)");
         Eq(4, AiLinkContract.Tools.Count(t => AiLinkContract.Proposes(t.Name)), "four propose");
         var clock = new S682Clock();
         string folder = NewDir("s683b-link"), pipe = "leaf-studio-ai-683b-" + Guid.NewGuid().ToString("N");

@@ -223,6 +223,21 @@ public sealed partial class ExplorerViewModel
         else Say(string.Format(CultureInfo.CurrentCulture, T("explorer.error.add_note"), Error(code)), error: true);
     }
 
+    // ------------------------------------------------------------------ 在畫布中顯示 (VW1 C9 A)
+
+    /// <summary>The project whose 畫布 has the one chosen file or folder (null: not offered: off in 實驗功能, not in a project).</summary>
+    public Guid? CanvasProjectOf()
+    {
+        if (_s.ShowInCanvas is null || _s.CanvasOn?.Invoke() != true || Selected.Count != 1) return null;
+        string path = Selected[0].FullPath;
+        return Scope is { } s && s.RootOf(path) is not null ? s.Project : _s.Projects?.ProjectOf(path)?.Id;
+    }
+
+    public void ShowInCanvas()
+    {
+        if (CanvasProjectOf() is { } project) _s.ShowInCanvas!(project, Selected[0].FullPath);
+    }
+
     // ------------------------------------------------------------------ 問 AI (H10 A)
 
     public bool CanAskAi => _s.AskAi is not null && Selected.Count > 0;

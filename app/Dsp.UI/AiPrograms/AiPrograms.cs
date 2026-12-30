@@ -78,6 +78,9 @@ public sealed partial class AiPrograms : IDisposable
 
     public IAiDesk? Desk { get; }
 
+    /// <summary>S6.LH5: the folders never read (Leaf Chat's 工作台 tools keep them too).</summary>
+    public IReadOnlyList<string> ForbiddenFolders => _forbidden;
+
     /// <summary>The pipe's name for the AI programs: a test kit has its own, never the person's.</summary>
     public static string PipeFor(string? kit) => (OperatingSystem.IsWindows() ? AiLinkContract.PipeName() : "leaf-studio.ai") + (kit is null ? ""
         : ".kit-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(kit.ToUpperInvariant())))[..8]);

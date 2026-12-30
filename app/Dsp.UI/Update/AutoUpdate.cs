@@ -27,7 +27,8 @@ public sealed record UpdateSaid(string Key, params string[] Args);
 /// redirects, no cookies, no address on the local network). S6.83q: installing is <see cref="UpdateInstaller"/> and LeafUpdate.exe.</summary>
 public sealed class AutoUpdater
 {
-    public static readonly IReadOnlyList<int> Delays = [5, 15, 30];
+    /// <summary>延後 in days; V1.0.1 (U4 A, the user 2026-12-28): 0 is 不延後 (the card comes once it is downloaded), last in the list.</summary>
+    public static readonly IReadOnlyList<int> Delays = [5, 15, 30, 0];
     public const int DefaultDelay = 15;
     public const long MaxFile = 2L << 30, MaxList = 64 << 10;
     public static readonly TimeSpan Every = TimeSpan.FromDays(1);
@@ -76,6 +77,13 @@ public sealed class AutoUpdater
     public string? Skipped { get; private set; }
     /// <summary>S6.83q (Q10 A): the version installed that changes how the data is kept (回到上一版 from it says so first).</summary>
     public string? DataChangeVersion { get; private set; }
+    /// <summary>V1.0.1 (U3 A): the version whose 「已下載好」 notice was shown (once a version).</summary>
+    public string? Announced { get; private set; }
+    /// <summary>V1.0.1 (U6 A): the version whose card was shown and not answered (no button pressed).</summary>
+    public string? Unanswered { get; private set; }
+    /// <summary>V1.0.1 (U6 A): at this start the card of <see cref="Unanswered"/> had been left: it asks 「要先安裝嗎？」 instead, until
+    /// something is pressed.</summary>
+    public bool AskAtStart { get; private set; }
 
     public void MarkDataChange(string? version)
     {
@@ -123,17 +131,46 @@ public sealed class AutoUpdater
     public bool AskInstall => Found is { Downloaded: not null } f && InstallOn is { } on && _now() >= on && !InstallOnClose
         && (PostponedUntil is not { } until || _now() >= until) && !string.Equals(Skipped, f.Version, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>再延後 (Q7 A: a day).</summary>
+    /// <summary>再延後, V1.0.1 之後再說 and 先不要 (Q7 A: a day).</summary>
     public void Postpone()
     {
         PostponedUntil = _now() + Postponed;
+        Answer();
         Keep();
     }
 
     public void SetInstallOnClose(bool on)
     {
-        if (InstallOnClose == on) return;
+        if (on) Answer();
+        if (InstallOnClose == on) { if (on) Keep(); return; }
         InstallOnClose = on;
+        Keep();
+    }
+
+    /// <summary>V1.0.1 (U3 A): the version downloaded and checked whose notice has not been shown yet (null: none).</summary>
+    public string? NewlyReady => Found is { Downloaded: not null } f && !string.Equals(Announced, f.Version, StringComparison.OrdinalIgnoreCase) ? f.Version : null;
+
+    /// <summary>The notice of <paramref name="version"/> was shown.</summary>
+    public void MarkAnnounced(string version)
+    {
+        Announced = version;
+        Keep();
+    }
+
+    /// <summary>V1.0.1 (U6 A): the card of <paramref name="version"/> is on the screen (nothing pressed yet).</summary>
+    public void MarkShown(string version)
+    {
+        if (string.Equals(Unanswered, version, StringComparison.OrdinalIgnoreCase)) return;
+        Unanswered = version;
+        Keep();
+    }
+
+    /// <summary>A button of the card was pressed (立即更新, 關閉後安裝, 之後再說; 安裝, 先不要): not asked again at the next start.</summary>
+    public void Answer()
+    {
+        if (Unanswered is null && !AskAtStart) return;
+        Unanswered = null;
+        AskAtStart = false;
         Keep();
     }
 
@@ -247,6 +284,8 @@ public sealed class AutoUpdater
         {
             PostponedUntil = null;          // another version: its own day, asked anew
             InstallOnClose = false;
+            Unanswered = null;
+            AskAtStart = false;
         }
         if (_publicKey is null)
         {
@@ -385,6 +424,8 @@ public sealed class AutoUpdater
             InstallOnClose = o["installOnClose"]?.GetValue<bool>() == true;
             Skipped = o["skipped"]?.GetValue<string>();
             DataChangeVersion = o["dataChangeVersion"]?.GetValue<string>();
+            Announced = o["announced"]?.GetValue<string>();
+            Unanswered = o["unanswered"]?.GetValue<string>();
             if (o["postponedUntil"]?.GetValue<string>() is { } put && DateTimeOffset.TryParse(put, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var p)) PostponedUntil = p;
             if (o["lastCheck"]?.GetValue<string>() is { } last && DateTimeOffset.TryParse(last, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)) LastCheck = at;
             if (o["found"] is JsonObject f && f["version"]?.GetValue<string>() is { } v && DateTimeOffset.TryParse(f["firstSeen"]?.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var seen))
@@ -398,6 +439,7 @@ public sealed class AutoUpdater
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or FormatException) { }
+        AskAtStart = Unanswered is { } left && Found is { Downloaded: not null } was && string.Equals(was.Version, left, StringComparison.OrdinalIgnoreCase);
     }
 
     private void Keep()
@@ -406,7 +448,7 @@ public sealed class AutoUpdater
         {
             ["on"] = On, ["agreed"] = Agreed, ["delayDays"] = DelayDays, ["url"] = Url,
             ["lastCheck"] = LastCheck?.ToString("o", CultureInfo.InvariantCulture),
-            ["installOnClose"] = InstallOnClose, ["skipped"] = Skipped, ["dataChangeVersion"] = DataChangeVersion, ["postponedUntil"] = PostponedUntil?.ToString("o", CultureInfo.InvariantCulture),
+            ["installOnClose"] = InstallOnClose, ["skipped"] = Skipped, ["dataChangeVersion"] = DataChangeVersion, ["announced"] = Announced, ["unanswered"] = Unanswered, ["postponedUntil"] = PostponedUntil?.ToString("o", CultureInfo.InvariantCulture),
             ["found"] = Found is { } f ? new JsonObject
             {
                 ["version"] = f.Version, ["firstSeen"] = f.FirstSeen.ToString("o", CultureInfo.InvariantCulture), ["file"] = f.File, ["size"] = f.Size,

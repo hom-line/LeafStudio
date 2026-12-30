@@ -137,7 +137,11 @@ public sealed partial class ProjectsViewModel
         try { deleted = DeleteLog is { } log ? await Task.Run(() => ExplorerOps.Deletes(log, roots.Select(r => r.Path).ToList(), MaxOperations)) : []; }
         finally { ChangeBusy(-1); }
         if (Project?.Id != id) return;
-        Operations = recorded.Concat(deleted.SelectMany(d => Locate(d.Path, out var root, out string at)
+        // VW0a (W8 A): a delete since V13 is in the project's record too; the 檔案總管's own line for it is not shown again
+        var inRecord = recorded.Where(o => o.Action is "delete" or "delete_forever").ToList();
+        bool Recorded(RootId root, string at, DateTimeOffset when) => inRecord.Any(o => o.RootId == root
+            && string.Equals(o.Path, at, StringComparison.OrdinalIgnoreCase) && (o.At - when).Duration() < TimeSpan.FromSeconds(10));
+        Operations = recorded.Concat(deleted.SelectMany(d => Locate(d.Path, out var root, out string at) && !Recorded(root.Id, at, d.At)
                 ? new[] { new FileOperationInfo(Guid.Empty, id, WorkspaceService.LocalUser.ActorId, "delete", root.Id, at, null, null, null, "explorer", d.Result, d.At) } : []))
             .OrderByDescending(o => o.At).Take(MaxOperations).ToList();
     }

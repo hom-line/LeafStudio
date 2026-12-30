@@ -8,9 +8,10 @@ namespace Leaf.Bridge;
 public enum AiProposalState { Waiting, Accepted, Refused, Void }
 
 /// <summary>S6.83b: a change of a file an AI program proposed. <see cref="Folder"/>: the folder it was given that the file is in.
-/// <see cref="BaseStamp"/>: the file's SHA-256 (hex) when it was proposed; null: a new file. <see cref="Note"/>: why it became void.</summary>
+/// <see cref="BaseStamp"/>: the file's SHA-256 (hex) when it was proposed; null: a new file. <see cref="Note"/>: why it became void.
+/// <see cref="Written"/> (S6.LH5, G6 A): the file's SHA-256 right after 同意 wrote it.</summary>
 public sealed record AiFileProposal(Guid Id, Guid Pairing, string Program, string Folder, string Path, string? BaseStamp, string Why, DateTimeOffset Made,
-    AiProposalState State = AiProposalState.Waiting, string? Note = null, DateTimeOffset? Decided = null);
+    AiProposalState State = AiProposalState.Waiting, string? Note = null, DateTimeOffset? Decided = null, string? Written = null);
 
 /// <summary>S6.83b (spec 7, I6, I7 A): the proposed changes, in a folder of their own: index.json (without the texts) and one .txt for
 /// each waiting change (its whole new text). At most <see cref="MostWaiting"/> wait in one given folder; the last <see cref="MostKept"/>
@@ -77,6 +78,19 @@ public sealed class AiFileProposalStore(string folder)
         return true;
     }
 
+    /// <summary>S6.LH5 (G6 A): what the file was right after 同意 wrote it (还原 puts it back only while it is still that). False: not accepted.</summary>
+    public bool SetWritten(Guid id, string stamp)
+    {
+        lock (_gate)
+        {
+            var all = Fresh();
+            if (all.FirstOrDefault(x => x.Id == id) is not { State: AiProposalState.Accepted }) return false;
+            Save([.. all.Select(x => x.Id == id ? x with { Written = stamp } : x)]);
+        }
+        Changed?.Invoke();
+        return true;
+    }
+
     /// <summary>Every waiting change <paramref name="which"/> takes becomes void (the folder was taken back, the pairing revoked).</summary>
     public int Void(Func<AiFileProposal, bool> which, string note, DateTimeOffset now)
     {
@@ -118,7 +132,7 @@ public sealed class AiFileProposalStore(string folder)
             {
                 if (!Guid.TryParse(S(o["id"]), out var id) || !Guid.TryParse(S(o["pairing"]), out var pairing) || S(o["folder"]) is not { Length: > 0 } f || S(o["path"]) is not { Length: > 0 } path
                     || !Enum.TryParse<AiProposalState>(S(o["state"]), true, out var state) || D(o["made"]) is not { } made) continue;
-                found.Add(new(id, pairing, S(o["program"]) ?? "", f, path, S(o["base"]), S(o["why"]) ?? "", made, state, S(o["note"]), D(o["decided"])));
+                found.Add(new(id, pairing, S(o["program"]) ?? "", f, path, S(o["base"]), S(o["why"]) ?? "", made, state, S(o["note"]), D(o["decided"]), S(o["written"])));
             }
             return found;
         }
@@ -138,6 +152,8 @@ public sealed class AiFileProposalStore(string folder)
                 ["why"] = p.Why, ["made"] = p.Made.ToString("O", CultureInfo.InvariantCulture), ["state"] = p.State.ToString().ToLowerInvariant(), ["note"] = p.Note,
                 ["decided"] = p.Decided?.ToString("O", CultureInfo.InvariantCulture),
             });
+        // S6.LH5: only when there is one (an older Leaf Studio reads the file as it did)
+        foreach (var (o, p) in list.OfType<JsonObject>().Zip(kept)) if (p.Written is { } w) o["written"] = w;
         Directory.CreateDirectory(folder);
         string temp = Index + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try

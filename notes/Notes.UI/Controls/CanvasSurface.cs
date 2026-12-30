@@ -22,7 +22,10 @@ public sealed class CanvasSurface : Control
     private const double PlainZoom = 0.35;   // below this, cards are plain boxes (no text)
 
     private enum Gesture { None, Pan, Move, Box }
-    private double _zoom = 1, _camX, _camY;
+    private readonly BoardCamera _cam = new(0.03, 6);          // VW1 C2 A: the camera shared with the graph and the 專案畫布
+    private double _zoom => _cam.Zoom;
+    private double _camX => _cam.X;
+    private double _camY => _cam.Y;
     private CanvasViewModel? _hooked;
     private Gesture _gesture;
     private Point _press, _last;
@@ -87,31 +90,26 @@ public sealed class CanvasSurface : Control
         var nodes = Board?.Session.Document.Nodes;
         if (nodes is null || Bounds.Width < 2 || Bounds.Height < 2) { InvalidateVisual(); return; }
         _fitted = true;
-        if (nodes.Count == 0) { _zoom = 1; _camX = Bounds.Width / 2 - 40; _camY = Bounds.Height / 2 - 40; InvalidateVisual(); return; }
+        if (nodes.Count == 0) { _cam.Set(1, Bounds.Width / 2 - 40, Bounds.Height / 2 - 40); InvalidateVisual(); return; }
         double l = nodes.Min(n => n.X), r = nodes.Max(n => n.X + n.W), t = nodes.Min(n => n.Y), b = nodes.Max(n => n.Y + n.H);
-        _zoom = Math.Clamp(Math.Min((Bounds.Width - 40) / Math.Max(r - l, 1), (Bounds.Height - 40) / Math.Max(b - t, 1)), 0.03, 1.5);
-        _camX = (l + r) / 2; _camY = (t + b) / 2;
+        _cam.Fit(l, t, r, b, Bounds.Size, 40, 40, 0.03, 1.5);
         InvalidateVisual();
     }
 
     public void ZoomBy(double factor, Point? at = null)
     {
-        var p = at ?? new Point(Bounds.Width / 2, Bounds.Height / 2);
-        var before = ToWorld(p);
-        _zoom = Math.Clamp(_zoom * factor, 0.03, 6);
-        var after = ToWorld(p);
-        _camX += before.X - after.X; _camY += before.Y - after.Y;
+        _cam.ZoomBy(factor, at, Bounds.Size);
         InvalidateVisual();
     }
 
     public void PanBy(double dx, double dy)
     {
-        _camX -= dx / _zoom; _camY -= dy / _zoom;
+        _cam.PanBy(dx, dy);
         InvalidateVisual();
     }
 
-    public Point ToScreen(double x, double y) => new((x - _camX) * _zoom + Bounds.Width / 2, (y - _camY) * _zoom + Bounds.Height / 2);
-    public Point ToWorld(Point p) => new((p.X - Bounds.Width / 2) / _zoom + _camX, (p.Y - Bounds.Height / 2) / _zoom + _camY);
+    public Point ToScreen(double x, double y) => _cam.ToScreen(x, y, Bounds.Size);
+    public Point ToWorld(Point p) => _cam.ToWorld(p, Bounds.Size);
 
     /// <summary>Screen point of a card's centre (tests / smoke).</summary>
     public Point? ScreenPointOf(string id) =>

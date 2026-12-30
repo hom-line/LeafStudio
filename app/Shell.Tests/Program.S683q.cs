@@ -24,6 +24,7 @@ internal static partial class Program
     {
         public DateTimeOffset Now { get; set; } = new(2027, 2, 1, 9, 0, 0, TimeSpan.FromHours(8));
         public readonly List<string> Lines = [], Asked = [], Checked = [], Started = [], Versions = [], Steps = [];
+        public readonly List<UpdateScreen> Screens = [];          // V1.0.1 (U7 A)
         public string? Finished;
         public bool LeafEnds = true;
         public Queue<IReadOnlyList<string>> HolderAnswers = new();
@@ -48,6 +49,7 @@ internal static partial class Program
         }
         public void Start(string exe) => Started.Add(exe);
         public void SetDisplayVersion(string version) => Versions.Add(version);
+        public void Show(UpdateScreen screen) => Screens.Add(screen);
         public void Step(string name)
         {
             Steps.Add(name);
@@ -404,7 +406,7 @@ internal static partial class Program
     }
 
     /// <summary>The shell with 自動更新 over the fake handler, its program folder a packaged fake one, LeafUpdate not run (recorded).</summary>
-    private static S683qShell S683qOpen(S683qWorld? world = null, bool packaged = true)
+    private static S683qShell S683qOpen(S683qWorld? world = null, bool packaged = true, string? stem = null)
     {
         world ??= S683qNew();
         var release = new S683pRelease { Version = "V1.0.1", FileUrl = "https://leaf-updates.test/Leaf-Studio-V1.0.1-Portable.zip" };
@@ -416,7 +418,7 @@ internal static partial class Program
         {
             Records = s.Records, OpenInSystem = s.OpenInSystem, Notes = s.Notes, Camera = s.Camera, RestoreCameraTempRoot = s.RestoreCameraTempRoot, Settings = s.Settings,
             LocateAlgo = s.LocateAlgo, AlgoSessionBase = s.AlgoSessionBase, AlgoStartDelay = null, HandwritingUserData = s.HandwritingUserData, CreateNotes = s.CreateNotes,
-            EngineStatus = s.EngineStatus, TempRoot = NewDir("s683q-temp"),
+            EngineStatus = s.EngineStatus, TempRoot = NewDir("s683q-temp"), StemData = stem, WorkbenchEngine = () => null,          // V1.0.1: a 工作台 when asked
             UpdateData = world.State, UpdateWeb = () => new WebAccess(net), UpdateClock = () => clock.Now, UpdateKey = release.Public, UpdateStartDelay = null,
             UpdateApp = packaged ? world.App : Path.Combine(world.Root, "no-such-build"),
             UpdateLaunch = r => { launched.Add(r); return true; }, UpdateHealthyAfter = TimeSpan.FromMilliseconds(200),

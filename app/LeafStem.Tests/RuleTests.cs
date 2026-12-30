@@ -87,6 +87,7 @@ internal static partial class RuleTests
             "SessionRecoveryService.cs",             // deletes the recovery file
             "ShadowPatchSandboxService.cs",          // the copy of the workspace
             "StemFiles.cs",                          // everything else of the program's own
+            "WorkbenchViewModel.ChatTurn.cs",        // S6.LH5/LH7 (user 2026-12-28 「加進清單」): 還原這一回合 moves a file Leaf Chat made to _to_delete, puts back one a command deleted
             "WorkspaceManagerService.cs",            // makes its folders
         ], FilesWith(Writes()));
         Assert.Equal<string>(["StemProcess.cs"], FilesWith(Starts()));          // S6.77: through Dsp.Core's HeldStart (held still until it is in its job)

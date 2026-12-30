@@ -52,6 +52,8 @@ public sealed class NotesEnvironment
     public string PdfSourcesPath => Path.Combine(DataDirectory, "pdf_sources.json");
     /// <summary>N3 / NC-D4: restore points (copies of notes before the notes centre changed them).</summary>
     public string RestoreDirectory => Path.Combine(DataDirectory, "restore");
+    /// <summary>LN4: the versions of Markdown notes (beside the restore points; never in a notes folder).</summary>
+    public string HistoryDirectory => Path.Combine(DataDirectory, "history");
 
     /// <summary>S6.20 (R5 A): %LOCALAPPDATA%\Leaf Studio (was \DuplexScanPDF); the old name when the program's first-run
     /// copy failed (Dsp.Core's DataFolders.UseOldLocalSwitch, read here by name).</summary>

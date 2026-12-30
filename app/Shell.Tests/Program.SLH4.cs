@@ -386,8 +386,8 @@ internal static partial class Program
             Pump(() => vm.Memory.Projects().Count == 0);
             S621Click(view, HN.LaterOk);
             Pump(() => !S621Has(view, HN.MemorySheet));
-            // 設定 → 一般 → 記憶…
-            True(File.ReadAllText(Path.Combine(_repo, "app", "Dsp.UI", "HomeChat", "HomeChatSheets.cs")).Contains("MemoryRowInSettings()", StringComparison.Ordinal), "in the settings");
+            // 設定 → 一般 → 記憶… (ACCOUNT_MENU segment 2, B7 A: on the 設定 page's Leaf Chat · 一般 card, which opens it back in Leaf Chat)
+            True(File.ReadAllText(Path.Combine(_repo, "app", "Dsp.UI", "ShellView.ChatCards.cs")).Contains("AskChat(\"memory\")", StringComparison.Ordinal), "in the settings");
         }
         finally { window.Close(); }
     }

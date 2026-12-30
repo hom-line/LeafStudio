@@ -82,10 +82,16 @@ public sealed partial class FileOps
     /// <summary>S6.21 (E4 A): a 新資料夾, 改名, 複製 or 搬移 done in the 檔案總管 inside a project folder is one row of
     /// file_operations, like the ones done in the 專案 page. Paths outside every project folder are not recorded here
     /// (the 檔案總管 keeps its own record of everything). <paramref name="sha256"/>: of a copied file (S6.28).
-    /// Returns whether a row was added.</summary>
-    public bool RecordFromExplorer(string action, string fullPath, string? targetFullPath, string result, string? sha256 = null)
+    /// Returns whether a row was added. <paramref name="by"/> (VW0a, W7 A): "explorer" or "canvas", the row's detail.
+    /// VW0a (W8 A): also 新檔案 (newfile), 刪除 to the 資源回收筒 (delete), 永久刪除 (delete_forever) and 復原 (restore:
+    /// <paramref name="undid"/> says what was turned back, written after the source: "explorer:rename"). In the same write,
+    /// the project's file IDs follow the change (W2 step 1).</summary>
+    public bool RecordFromExplorer(string action, string fullPath, string? targetFullPath, string result, string? sha256 = null, string by = "explorer",
+        string? undid = null)
     {
-        if (action is not ("mkdir" or "rename" or "copy" or "move")) return false;
+        if (by is not ("explorer" or "canvas")) by = "explorer";
+        if (action is not ("mkdir" or "rename" or "copy" or "move" or "newfile" or "delete" or "delete_forever" or "restore")) return false;
+        if (action == "restore" && undid is { Length: > 0 } u && u.All(c => char.IsAsciiLetterLower(c) || c == '_')) by += ":" + u;
         var visible = VisibleRoots();
         if (!visible.Ok) return false;
         var roots = visible.Value.Select(v => v.Root).ToList();
@@ -95,8 +101,9 @@ public sealed partial class FileOps
             var target = targetFullPath is null ? null : RootOf(roots, targetFullPath);
             if (at is null && target is null) return Result<bool>.Success(false);
             // brought in from outside every project folder: the row is the target's
-            if (at is null) Record(action, target!.Value.Root, target.Value.Rel, null, null, sha256, "explorer:from_outside", result);
-            else Record(action, at.Value.Root, at.Value.Rel, target?.Root.Id, target?.Rel, sha256, "explorer", result);
+            if (at is null) Record(action, target!.Value.Root, target.Value.Rel, null, null, sha256, by + ":from_outside", result);
+            else Record(action, at.Value.Root, at.Value.Rel, target?.Root.Id, target?.Rel, sha256, by, result);
+            FollowLeaf(action, roots, fullPath, targetFullPath, result);          // VW0a (W2 step 1)
             return Result<bool>.Success(true);
         }));
         return done.Ok && done.Value;

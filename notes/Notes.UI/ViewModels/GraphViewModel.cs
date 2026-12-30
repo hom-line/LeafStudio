@@ -264,7 +264,6 @@ public sealed class GraphViewModel : NotesViewModelBase, IDisposable
     public async Task<GraphViewModel?> RenameAsync(Guid id, string newTitle)
     {
         if (!_entries.TryGetValue(id, out var entry)) return null;
-        if (entry.IsMarkdownNote) { EditMessage = Tx("graph.edit.md_later"); return null; }          // LN1: .md edits come with the editor (LN2)
         var r = await Task.Run(() => GraphNoteEdits.Rename(_owner.Env, _owner.Entries, entry, newTitle));
         return await AfterEdit(r);
     }
@@ -273,7 +272,6 @@ public sealed class GraphViewModel : NotesViewModelBase, IDisposable
     public async Task<GraphViewModel?> AddLinkAsync(Guid source, Guid target)
     {
         if (!_entries.TryGetValue(source, out var entry) || LinkText(target) is not { } link) return null;
-        if (entry.IsMarkdownNote) { EditMessage = Tx("graph.edit.md_later"); return null; }
         var r = await Task.Run(() => GraphNoteEdits.AppendLine(_owner.Env, entry, link));
         return await AfterEdit(r);
     }

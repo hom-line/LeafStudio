@@ -25,7 +25,7 @@ public static class NotesNames
     public const string ViewGraph = "ViewGraph";
     /// <summary>The 白板 pill keeps the old name of the ☰ menu's 白板 button (now a RadioButton).</summary>
     public const string ViewBoards = "BoardsButton";
-    public static readonly string[] ViewItems = [ViewAll, ViewGraph, ViewBoards];
+    public static readonly string[] ViewItems = [ViewAll, ViewGraph, ViewBoards, KnowledgeNames.ViewTasks, KnowledgeNames.ViewTable];
 
     /// <summary>Filter chips (ToggleButtons, as before): 全部、有錄音、PDF、最近 7 天.</summary>
     public const string FilterAll = "FilterAll", FilterRecording = "FilterRecording", FilterPdf = "FilterPdf", FilterRecent = "FilterRecent";
@@ -110,4 +110,8 @@ public static class NotesNames
     // ------------------------------------------------------------------ S4.6a
     /// <summary>The note page's 編輯手寫 button (secondary LeafButton, glyph "pen").</summary>
     public const string EditInk = "EditInkButton";
+    /// <summary>LN2: a Markdown note's buttons and parts.</summary>
+    public const string MdMode = "MdModeButton", MdWorkbench = "MdWorkbenchButton", MdDelete = "MdDeleteButton", MdTemplate = "MdTemplateButton",
+        MdReading = "MdReadingView", MdSource = "MdSourceEditor", MdLeave = "MdLeaveDialog", MdDeleteDialog = "MdDeleteDialog",
+        Daily = "DailyNoteButton", NewFromTemplate = "NewFromTemplateButton", TemplatesDialog = "TemplatesDialog";
 }

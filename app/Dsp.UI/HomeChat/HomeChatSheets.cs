@@ -25,7 +25,7 @@ public sealed partial class HomeChatView
             AddModelFolder = "HomeChatAddModelFolder", AddModelFile = "HomeChatAddModelFile", AuthSheet = "HomeChatAuthSheet", AuthOwner = "HomeChatAuthOwner",
             AuthOk = "HomeChatAuthOk", HwSheet = "HomeChatHwSheet", HwAllow = "HomeChatHwAllow", HwDeny = "HomeChatHwDeny", HwRefresh = "HomeChatHwRefresh",
             HwRelease = "HomeChatHwRelease", HwAdjust = "HomeChatHwAdjust", HwBody = "HomeChatHwBody", HwGpuPick = "HomeChatHwGpuPick",
-            SettingsSheet = "HomeChatSettingsSheet", SettingsSave = "HomeChatSettingsSave", SetHistory = "HomeChatSetHistory", SetAutoCompact = "HomeChatSetAutoCompact", SetGhost = "HomeChatSetGhost", SetSystem = "HomeChatSetSystem",
+            SettingsSheet = "HomeChatSettingsSheet", SettingsSave = "HomeChatSettingsSave", SetHistory = "HomeChatSetHistory", SetAutoCompact = "HomeChatSetAutoCompact", SetGhost = "HomeChatSetGhost", SetWorkbench = "HomeChatSetWorkbench", SetSystem = "HomeChatSetSystem",
             SetGpu = "HomeChatSetGpu", SetMaxTokens = "HomeChatSetMaxTokens", SetTemp = "HomeChatSetTemp", SetTempPreset = "HomeChatSetTempPreset",
             SetRepeat = "HomeChatSetRepeat", SetOpenStudio = "HomeChatSetOpenStudio", SetHwConsent = "HomeChatSetHwConsent",
             PresetSheet = "HomeChatPresetSheet", PresetName = "HomeChatPresetName", PresetTag = "HomeChatPresetTag", PresetThink = "HomeChatPresetThink",
@@ -505,176 +505,32 @@ public sealed partial class HomeChatView
         Window(Names.HwSheet, _t("chat.v10.hw.title"), Stack(10, adjust, rows, ChatLook.Text(_t("chat.v10.hw.note"), LeafMetrics.Small, "Muted", wrap: true)), 760, actions);
     }
 
-    // ---------------------------------------------------------------- 系統設定 (V6 A)
+    // ---------------------------------------------------------------- 系統設定 (V6 A; ACCOUNT_MENU segment 2, B1-B4 A)
 
-    /// <summary>agy S6.44 #12: what the four tabs change, kept while going from tab to tab; 儲存設定 puts it all in the settings.</summary>
-    private ChatPrefs? _draft;
-
-    internal void ShowSettings(string tab = "general") => ShowSettings(tab, false);
-
-    private void ShowSettings(string tab, bool keep)
+    /// <summary>ACCOUNT_MENU segment 2 (B4 A): Leaf Chat's settings are cards on Leaf Studio's 設定 page now; this opens that
+    /// page at the card of <paramref name="tab"/> ("general" 對話, "hardware", "sampling"; anything else: the first, 模型).</summary>
+    internal void ShowSettings(string tab = "")
     {
-        if (!keep || _draft is null) _draft = ChatPrefs.Parse(_vm.Prefs.ToJson());
-        var p = _draft;
-        var tabs = new StackPanel { Spacing = 4, Width = 170 };
-        var page = new StackPanel { Spacing = 14 };
-        Action save = () => { };
-        foreach (string t in new[] { "general", "hardware", "language", "sampling" })
+        CloseOverlay();
+        _host.OpenChatSettings?.Invoke(tab);
+    }
+
+    /// <summary>ACCOUNT_MENU segment 2: what a button on the 設定 page's Leaf Chat cards asked for, opened here when the page
+    /// comes back (記憶, 評估, 備份, 雲端模型).</summary>
+    internal void OpenAsked(string what)
+    {
+        switch (what)
         {
-            var b = Plain(Names.SettingsTab(t), "chat.v10.set.tab." + t, () => { save(); ShowSettings(t, true); });
-            b.HorizontalAlignment = HorizontalAlignment.Stretch;
-            b.HorizontalContentAlignment = HorizontalAlignment.Left;
-            b.Padding = new Thickness(14, 9);
-            if (t == tab) b[!Button.BackgroundProperty] = ChatLook.Res("Hover");
-            tabs.Children.Add(b);
+            case "memory": ShowMemory(); break;
+            case "eval": ShowEval(); break;
+            case "backup.export": Run(ExportBackup); break;
+            case "backup.import": Run(ImportBackup); break;
+            case "cloud.add": Explain("cloud", () => ShowCloudEditor(null)); break;
+            default:
+                if (what.StartsWith("cloud:", StringComparison.Ordinal) && _vm.Network.Clouds.FirstOrDefault(c => c.Id == what[6..]) is { } cloud)
+                    Explain("cloud", () => ShowCloudEditor(cloud));
+                break;
         }
-        RadioButton Radio(string name, string group, string label, bool on)
-        {
-            var r = new RadioButton { Name = name, GroupName = group, Content = label, IsChecked = on, Margin = new Thickness(0, 0, 14, 0) };
-            AutomationProperties.SetName(r, label);
-            return r;
-        }
-        Control Later2(string key, string segment) =>
-            Field(_t(key), ChatLook.Text(string.Format(CultureInfo.CurrentCulture, _t("chat.v10.set.later"), segment), LeafMetrics.Small, "Muted", wrap: true));
-        switch (tab)
-        {
-            case "general":
-            {
-                string theme = _host.Theme();
-                var themes = new WrapPanel { Orientation = Orientation.Horizontal };
-                foreach (string t in new[] { "system", "light", "dark" })
-                {
-                    var r = Radio(Names.SetTheme(t), "lc-theme", _t("chat.v10.set.theme." + t), theme == t);
-                    r.IsCheckedChanged += (_, _) => { if (r.IsChecked == true) _host.SetTheme(t); };
-                    themes.Children.Add(r);
-                }
-                var history = new NumericUpDown { Name = Names.SetHistory, Minimum = 0, Maximum = ChatPrefs.MaxHistoryTurns, Increment = 1, Value = p.HistoryTurns, FormatString = "0", Width = 160, HorizontalAlignment = HorizontalAlignment.Left };
-                AutomationProperties.SetName(history, _t("chat.v10.set.history"));
-                var system = Box(Names.SetSystem, _t("chat.v10.set.system"), p.SystemMessage, true, ChatPrefs.MaxSystem);
-                system.PlaceholderText = _t("chat.v10.set.system.hint");
-                // S6.LH2 (C9 A)
-                var auto = new CheckBox { Name = Names.SetAutoCompact, IsChecked = p.AutoCompact, Content = ChatLook.Text(_t("chat.context.auto"), LeafMetrics.Small + 1, "Text", wrap: true) };
-                // S6.LH3 (D13 A)
-                var ghost = new CheckBox { Name = Names.SetGhost, IsChecked = p.Ghost, Content = ChatLook.Text(_t("chat.ghost.on"), LeafMetrics.Small + 1, "Text", wrap: true) };
-                page.Children.AddRange([Field(_t("chat.v10.set.theme"), themes), Field(_t("chat.v10.set.history"), history),
-                    Field(_t("chat.context.auto.title"), Stack(4, auto, ChatLook.Text(_t("chat.context.auto.about"), LeafMetrics.Small, "Muted", wrap: true))),
-                    Field(_t("chat.ghost.title"), Stack(4, ghost, ChatLook.Text(_t("chat.ghost.about"), LeafMetrics.Small, "Muted", wrap: true))),
-                    Field(_t("chat.v10.set.system"), system),
-                    Later2("chat.v10.set.chunk", "S6.45"), MemoryRowInSettings(), NetworkRow(), CommandsRow(), VoiceRow(), BackupRow()]);          // S6.LH4
-                save = () =>
-                {
-                    p.HistoryTurns = (int)Math.Clamp(history.Value ?? p.HistoryTurns, 0, ChatPrefs.MaxHistoryTurns);
-                    p.AutoCompact = auto.IsChecked == true;
-                    p.Ghost = ghost.IsChecked == true;
-                    string s = system.Text ?? "";
-                    p.SystemMessage = s.Length > ChatPrefs.MaxSystem ? s[..ChatPrefs.MaxSystem] : s;
-                };
-                break;
-            }
-            case "hardware":
-            {
-                var gpu = new Slider { Name = Names.SetGpu, Minimum = -1, Maximum = 99, TickFrequency = 1, IsSnapToTickEnabled = true, Value = p.GpuLayers };
-                AutomationProperties.SetName(gpu, _t("chat.v10.set.gpu"));
-                var gpuLabel = ChatLook.Text("", LeafMetrics.Small + 1, "AccentText", FontWeight.SemiBold);
-                void GpuText() => gpuLabel.Text = (int)gpu.Value switch
-                {
-                    -1 => _t("chat.v10.set.gpu.auto"), 0 => _t("chat.v10.set.gpu.cpu"),
-                    var n => string.Format(CultureInfo.CurrentCulture, _t("chat.v10.set.gpu.n"), n),
-                };
-                gpu.ValueChanged += (_, _) => GpuText();
-                GpuText();
-                var contexts = new WrapPanel { Orientation = Orientation.Horizontal };
-                foreach (int c in ChatPrefs.Contexts) contexts.Children.Add(Radio(Names.SetContext(c), "lc-ctx", c.ToString(CultureInfo.InvariantCulture), p.Context == c));
-                var threads = new WrapPanel { Orientation = Orientation.Horizontal };
-                foreach (int n in ChatPrefs.ThreadChoices) threads.Children.Add(Radio(Names.SetThreads(n), "lc-threads", n == 0 ? _t("settings.chat.threads.auto") : n.ToString(CultureInfo.InvariantCulture), p.Threads == n));
-                var maxTokens = new NumericUpDown { Name = Names.SetMaxTokens, Minimum = 0, Maximum = ChatPrefs.MaxMaxTokens, Increment = 128, Value = p.MaxTokens, FormatString = "0", Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
-                AutomationProperties.SetName(maxTokens, _t("chat.v10.set.maxtokens"));
-                var consent = new ComboBox { Name = Names.SetHwConsent, Items = { _t("chat.v10.set.hw.full"), _t("chat.v10.set.hw.none") }, SelectedIndex = p.HardwareConsent == true ? 0 : 1, MinWidth = 260 };
-                AutomationProperties.SetName(consent, _t("chat.v10.set.hw"));
-                var fields = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 12 };
-                var checks = new Dictionary<string, CheckBox>();
-                foreach (string f in ChatPrefs.HardwareFields)
-                {
-                    var c = new CheckBox { Name = Names.SetHw(f), IsChecked = p.HardwareShown.Contains(f), Content = _t("chat.v10.hw.field." + f) };
-                    AutomationProperties.SetName(c, _t("chat.v10.hw.field." + f) + " " + _t("chat.v10.set.hw.show"));
-                    checks[f] = c;
-                    fields.Children.Add(c);
-                }
-                page.Children.AddRange([
-                    Field(_t("chat.v10.set.gpu"), Stack(4, gpuLabel, gpu, ChatLook.Text(_t("chat.v10.set.gpu.note"), LeafMetrics.Small, "Muted", wrap: true))),
-                    Field(_t("chat.v10.set.context"), contexts), Field(_t("settings.chat.threads"), threads),
-                    Field(_t("chat.v10.set.maxtokens"), Stack(4, maxTokens, ChatLook.Text(_t("chat.v10.set.maxtokens.note"), LeafMetrics.Small, "Muted", wrap: true))),
-                    Field(_t("chat.v10.set.hw"), consent), Field(_t("chat.v10.set.hw.fields"), fields),
-                    ChatLook.Text(_t("chat.v10.set.restart"), LeafMetrics.Small, "Muted", wrap: true)]);
-                save = () =>
-                {
-                    p.GpuLayers = Math.Clamp((int)gpu.Value, -1, 99);
-                    foreach (int c in ChatPrefs.Contexts) if (contexts.Children.OfType<RadioButton>().First(r => r.Name == Names.SetContext(c)).IsChecked == true) p.Context = c;
-                    foreach (int n in ChatPrefs.ThreadChoices) if (threads.Children.OfType<RadioButton>().First(r => r.Name == Names.SetThreads(n)).IsChecked == true) p.Threads = n;
-                    p.MaxTokens = (int)Math.Clamp(maxTokens.Value ?? 0, 0, ChatPrefs.MaxMaxTokens);
-                    // not asked yet stays not asked unless it is changed here
-                    if (consent.SelectedIndex != (p.HardwareConsent == true ? 0 : 1)) p.HardwareConsent = consent.SelectedIndex == 0;
-                    foreach (var (f, c) in checks) if (c.IsChecked == true) p.HardwareShown.Add(f); else p.HardwareShown.Remove(f);
-                };
-                break;
-            }
-            case "language":
-            {
-                page.Children.AddRange([
-                    Field(_t("chat.v10.set.language"), Stack(8, ChatLook.Text(string.Format(CultureInfo.CurrentCulture, _t("chat.v10.set.language.now"), _host.Language), LeafMetrics.Body, "Text", wrap: true),
-                        Plain(Names.SetOpenStudio, "chat.v10.set.openstudio", () => { CloseOverlay(); _host.OpenSettings(); }))),
-                    Later2("chat.v10.set.mask", "S6.45")]);
-                break;
-            }
-            default: // sampling
-            {
-                var temp = new NumericUpDown { Name = Names.SetTemp, Minimum = 0, Maximum = 2, Increment = 0.05m, Value = (decimal)p.TemperatureNow, FormatString = "0.00", Width = 160, HorizontalAlignment = HorizontalAlignment.Left };
-                AutomationProperties.SetName(temp, _t("chat.v10.set.temp"));
-                var follow = new CheckBox { Name = Names.SetTempPreset, IsChecked = p.Temperature is null, Content = _t("chat.v10.set.temp.preset") };
-                AutomationProperties.SetName(follow, _t("chat.v10.set.temp.preset"));
-                temp.IsEnabled = follow.IsChecked != true;
-                follow.IsCheckedChanged += (_, _) => temp.IsEnabled = follow.IsChecked != true;
-                var quick = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8 };
-                var values = new[] { 0.10m, 0.20m, 0.55m };
-                for (int i = 0; i < values.Length; i++)
-                {
-                    decimal v = values[i];
-                    quick.Children.Add(Plain(Names.SetQuick(i), "chat.v10.set.quick." + i.ToString(CultureInfo.InvariantCulture), () => { follow.IsChecked = false; temp.Value = v; }));
-                }
-                var repeat = new NumericUpDown { Name = Names.SetRepeat, Minimum = (decimal)ChatPrefs.MinRepeat, Maximum = (decimal)ChatPrefs.MaxRepeat, Increment = 0.01m, Value = (decimal)p.RepeatPenalty, FormatString = "0.00", Width = 160, HorizontalAlignment = HorizontalAlignment.Left };
-                AutomationProperties.SetName(repeat, _t("chat.v10.set.repeat"));
-                page.Children.AddRange([Field(_t("chat.v10.set.quick"), quick), Field(_t("chat.v10.set.temp"), Stack(6, follow, temp)),
-                    Field(_t("chat.v10.set.repeat"), Stack(4, repeat, ChatLook.Text(_t("chat.v10.set.repeat.note"), LeafMetrics.Small, "Muted", wrap: true))),
-                    CloudRow()]);
-                save = () =>
-                {
-                    p.Temperature = follow.IsChecked == true ? null : (double)Math.Clamp(temp.Value ?? 0.6m, 0, 2);
-                    p.RepeatPenalty = (double)Math.Clamp(repeat.Value ?? 1m, (decimal)ChatPrefs.MinRepeat, (decimal)ChatPrefs.MaxRepeat);
-                };
-                break;
-            }
-        }
-        var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 20 };
-        Grid.SetColumn(page, 1);
-        body.Children.AddRange([tabs, page]);
-        var saveButton = Primary(Names.SettingsSave, "chat.v10.set.save", () => Run(async () =>
-        {
-            save();
-            var to = _vm.Prefs;
-            (to.HistoryTurns, to.SystemMessage, to.GpuLayers, to.Context, to.Threads, to.MaxTokens, to.HardwareConsent, to.Temperature, to.RepeatPenalty) =
-                (p.HistoryTurns, p.SystemMessage, p.GpuLayers, p.Context, p.Threads, p.MaxTokens, p.HardwareConsent, p.Temperature, p.RepeatPenalty);
-            to.AutoCompact = p.AutoCompact;     // S6.LH2
-            to.Ghost = p.Ghost;                 // S6.LH3
-            to.HardwareShown.Clear();
-            to.HardwareShown.UnionWith(p.HardwareShown);
-            if (to.HardwareConsent != true) _hw = null;
-            bool still = await SavedStill();
-            Say("chat.v10.set.saved");
-            if (still) ShowPrefs();
-            await ReadMachine();
-        }));
-        saveButton.HorizontalAlignment = HorizontalAlignment.Right;
-        Window(Names.SettingsSheet, _t("chat.v10.set.title"), body, 860, saveButton);
     }
 
     // ---------------------------------------------------------------- presets (V10's presetModal)

@@ -13,12 +13,12 @@ public sealed record ChatAttachment(string Name, string Kind, string Text);
 /// <summary>One turn of a conversation: "user" or "assistant". <see cref="Stopped"/>: an answer stopped by the person.</summary>
 public sealed record ChatTurn(string Role, string Text, bool Stopped = false, IReadOnlyList<ChatAttachment>? Attachments = null,
     IReadOnlyList<ChatCitation>? Citations = null, ChatSide? Side = null, string? Done = null, bool Broke = false,
-    IReadOnlyList<ChatTodo>? Todos = null, bool Steer = false, IReadOnlyList<ChatVersion>? Versions = null, int Shown = 0);
+    IReadOnlyList<ChatTodo>? Todos = null, bool Steer = false, IReadOnlyList<ChatVersion>? Versions = null, int Shown = 0, IReadOnlyList<ChatChange>? Changes = null);
 
 /// <summary>CHAT_VERSIONS (V3, V14 A): one answer of a turn answered again (重新回答). An answer's <see cref="ChatTurn.Versions"/> has all
 /// of them (at least 2, oldest first), the one shown at <see cref="ChatTurn.Shown"/>; the turn's own text is always the one shown.</summary>
 public sealed record ChatVersion(string Text, bool Stopped = false, bool Broke = false, string? Done = null, IReadOnlyList<ChatCitation>? Citations = null,
-    string Model = "", DateTimeOffset? At = null, IReadOnlyList<ChatTodo>? Todos = null)
+    string Model = "", DateTimeOffset? At = null, IReadOnlyList<ChatTodo>? Todos = null, IReadOnlyList<ChatChange>? Changes = null)
 {
     /// <summary>V2 A: at most this many for one turn (the oldest goes first).</summary>
     public const int Max = 10;
@@ -62,6 +62,9 @@ public sealed record ChatAsk(IReadOnlyList<ChatTurn> Turns, string Extra = "", d
     public string Memory { get; init; } = "";
     /// <summary>S6.LH4 (M6 A): a model with tools is given memory_propose.</summary>
     public bool MayPropose { get; init; }
+
+    /// <summary>S6.LH5 (G2, G13 A): the 工作台's folder, when the model is given workbench_file_read and workbench_file_propose.</summary>
+    public string? WorkbenchRoot { get; init; }
     /// <summary>No tools in this round (the last round, or the round that asks again).</summary>
     public bool NoTools => LastRound || Again;
 }
@@ -231,6 +234,10 @@ public sealed class ChatModelClient : IChatModel
         if (ask.Memory.Length > 0) system += "\n\n" + ask.Memory;          // S6.LH4 (7): after the preset, before 📖
         // S6.LH4 (M7 A): when the model may propose
         if (tools && ask.Tools!.Any(t => (string?)t?["function"]?["name"] == ChatMemoryTool.Name)) system += "\n\n" + ChatMemory.ProposeHint;
+        // S6.LH5: what the 工作台's tools do, and in which folder
+        if (tools && ask.WorkbenchRoot is { } bench && ask.Tools!.Any(t => (string?)t?["function"]?["name"] == ChatWorkbenchTools.ProposeName)) system += "\n\n" + ChatWorkbenchTools.Hint(bench);
+        // S6.LH7 (X14 A): what cli_run does, and what it is not for
+        if (tools && ask.Tools!.Any(t => (string?)t?["function"]?["name"] == HomeChatViewModel.CliTool)) system += "\n\n" + ChatShellPolicy.Hint;
         if (ask.Knowledge.Length > 0) system += "\n\n" + ask.Knowledge;
         if (tools && cloudModel is null && ask.Recent.Length > 0) system += "\n\n" + ask.Recent;
         if (ask.Spoken) system += "\n\n" + SpokenPrompt;

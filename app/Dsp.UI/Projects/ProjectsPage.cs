@@ -95,7 +95,7 @@ public sealed class ProjectsPage : UserControl
     private readonly StackPanel _unlinked = new() { Name = Names.Unlinked, Spacing = 4, IsVisible = false };          // S6.83w (P3 A)
     private IReadOnlyList<UnlinkedRootInfo>? _unlinkedShown;
     private readonly RadioButton _tabFiles, _tabSources, _tabNotes, _tabFlows, _tabCanvas;
-    private readonly CanvasPreviewView _canvas;
+    private readonly ProjectCanvasView _canvas;
     private readonly LeafButton _newWorkspace, _newProject, _newSub, _rename, _moveButton, _archive, _unarchive,
         _addFolder, _openSource, _cancelSource, _cancel, _retry, _approve, _reject, _cancelHandoff;
     private readonly Control _filesPane, _sourcesPane, _notesPane, _treeSection, _middle, _right;
@@ -188,7 +188,7 @@ public sealed class ProjectsPage : UserControl
         _tabSources = Tab(Names.TabSources, "projects.tab.sources", 1);
         _tabNotes = Tab(Names.TabNotes, "projects.tab.notes", 2);
         _tabFlows = Tab(Names.TabFlows, "projects.tab.flows", ProjectsViewModel.FlowsTab);
-        _tabCanvas = Tab(Names.TabCanvas, "projects.tab.canvas", ProjectsViewModel.CanvasTab);          // P1 A: after 檔案, only when 實驗功能 has it on
+        _tabCanvas = Tab(Names.TabCanvas, "projects.tab.canvas", ProjectsViewModel.CanvasTab);          // VW1 C1 A: after 檔案, only when 實驗功能 has it on
         _roots = new ComboBox { Name = Names.Roots, MinWidth = 200, ItemTemplate = new FuncDataTemplate<RootInfo>((r, _) => new TextBlock { Text = r?.Path ?? "" }) };
         AutomationProperties.SetName(_roots, T("projects.roots"));
         _roots.SelectionChanged += (_, _) => { if (!_updating && _roots.SelectedItem is RootInfo r) _ = vm.ChooseRoot(r); };
@@ -264,7 +264,7 @@ public sealed class ProjectsPage : UserControl
         _flows = new WorkflowView(vm, text, prefs, english);
         // S6.14 (J6 A): an extraction run's pages above the run
         panes.Children.Add(Rows("Auto,*", _extractPanels.Results, _flows));
-        _canvas = new CanvasPreviewView(vm, text, prefs, english);
+        _canvas = new ProjectCanvasView(vm, text, prefs, english);          // VW1 (C1 A): replaces the preview
         panes.Children.Add(_canvas);
         // S6.10: 搜尋 (X7 A)
         _searchBox = new TextBox { Name = Names.SearchBox, PlaceholderText = T("projects.search"), MaxLength = 200, MinWidth = 200 };
@@ -718,7 +718,8 @@ public sealed class ProjectsPage : UserControl
 
     private Control OperationCell(FileOperationInfo op)
     {
-        string action = T("projects.op." + op.Action);
+        // VW0a (W7 A): a change made on the 專案畫布 says so; the 檔案總管's and this page's do not
+        string action = T("projects.op." + op.Action) + (op.Detail?.StartsWith(LeafFileChanges.ByCanvas, StringComparison.Ordinal) == true ? T("projects.op.by.canvas") : "");
         string what = op.Action == "root_access" ? T(op.Detail == "read_write" ? "projects.writable.mark" : "projects.readonly")
             : op.Path + (op.TargetPath is { } t ? " → " + t : "");
         // S6.27 (V6 A): words; the code is in the tooltip
@@ -804,7 +805,7 @@ public sealed class ProjectsPage : UserControl
 
     /// <summary>The 工作流程 tab (tests).</summary>
     public WorkflowView Flows => _flows;
-    public CanvasPreviewView CanvasView => _canvas;
+    public ProjectCanvasView CanvasView => _canvas;
 
     /// <summary>The S6.14 panels (tests).</summary>
     public ExtractPanels Extract => _extractPanels;

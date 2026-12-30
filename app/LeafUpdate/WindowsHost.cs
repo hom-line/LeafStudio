@@ -8,19 +8,24 @@ namespace DuplexScanPDF.Update;
 /// <summary>S6.83q: the real <see cref="IUpdateHost"/>: Windows' own small window and message boxes (user32), Restart Manager for the
 /// programs that hold files (Q4 A), the installer's entry in HKCU. Never ends a program it did not start.</summary>
 [SupportedOSPlatform("windows")]
-public sealed class WindowsHost : IUpdateHost, IDisposable
+public sealed class WindowsHost(string? iconFrom = null) : IUpdateHost, IDisposable
 {
-    private readonly StatusWindow _window = new();
+    private readonly UpdateWindow _window = new(iconFrom);          // V1.0.1 (U7 A)
 
     public DateTimeOffset Now => DateTimeOffset.Now;
 
     public void Sleep(TimeSpan time) => Thread.Sleep(time);
 
-    public void Status(string text) => _window.Show(text);
+    public void Status(string text)
+    {
+        if (_window.Screen is null) _window.Show(text);
+    }
+
+    public void Show(UpdateScreen screen) => _window.Show(screen);
 
     public void Finish(string text)
     {
-        _window.Show(text);
+        if (_window.Screen is null) _window.Show(text);
         Thread.Sleep(3000);
         _window.Close();
     }

@@ -62,10 +62,10 @@ public sealed partial class HomeChatViewModel
     public ChatCloud? CloudUsed { get; private set; }
 
     /// <summary>The cloud model chosen in the model menu; null: the local one.</summary>
-    public CloudModel? CloudNow => Network.Cloud(Prefs.Model);
+    public CloudModel? CloudNow => Eval is { } e ? e.Cloud : Network.Cloud(Prefs.Model);          // S6.LH6: an evaluation's own
 
     /// <summary>A cloud model is chosen and this conversation was not yet agreed to for it (asked before the first question, N6 A).</summary>
-    public bool CloudNeedsConsent => CloudNow is { } c && CloudUsed?.Host != c.Host;
+    public bool CloudNeedsConsent => Eval is null && CloudNow is { } c && CloudUsed?.Host != c.Host;
 
     /// <summary>The person agreed: this conversation goes to the cloud service chosen (kept in the conversation's file: name and host).</summary>
     public void AgreeCloud()

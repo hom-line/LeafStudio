@@ -243,6 +243,9 @@
           "DuplexScanPDF.Notes.Core": "[1.0.0, )"
         }
       },
+      "Leaf Studio Thumbs": {
+        "type": "Project"
+      },
       "leaf.agents": {
         "type": "Project",
         "dependencies": {

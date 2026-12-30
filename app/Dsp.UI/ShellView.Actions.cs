@@ -31,7 +31,7 @@ public sealed partial class ShellView
     private void FillActions()
     {
         CloseCard();
-        _vm.Actions.Fill([.. Everywhere(), .. HomeActions(), .. ExplorerActions(), .. EditorActions(), .. ModeActions()]);
+        _vm.Actions.Fill([.. Everywhere(), .. HomeActions(), .. ExplorerActions(), .. EditorActions(), .. ModeActions(), .. NotesActions()]);
     }
 
     private string LabelOf(string page) => _vm.Nav.First(n => n.Key == page).Label;
@@ -54,6 +54,7 @@ public sealed partial class ShellView
         yield return New("forward", t("shell.forward") + " (Alt+→)", _vm.GoForward, () => _vm.CanGoForward && !_closePending && !_barLocked);
         foreach (var page in _vm.Nav)
             yield return New("go." + page.Key, string.Format(System.Globalization.CultureInfo.InvariantCulture, t("workbench.go"), page.Label), () => _vm.Navigate(page.Key), () => _vm.CurrentKey != page.Key && !_closePending);
+        yield return New("support", t("about.support.button"), ShowSupport, () => !_closePending);          // V1.0.0 (D1 A)
         foreach (string theme in ShellSettings.ThemeChoices)
             yield return New("theme." + theme, t("settings.theme") + "：" + t(theme == ShellSettings.ThemeSystem ? "settings.choice.system" : "settings.theme." + theme), () => _vm.Prefs.Theme = theme, () => _vm.Prefs.Theme != theme);
     }
@@ -80,6 +81,14 @@ public sealed partial class ShellView
         LeafAction New(string id, string text, string keys, Action? run = null, Func<bool>? can = null) =>
             new("explorer." + id, ShellViewModel.ExplorerKey, LabelOf(ShellViewModel.ExplorerKey), t(text)) { Keys = [keys], Own = true, Run = run, Can = () => Here() && can?.Invoke() != false };
         yield return New("back", "explorer.back", "Alt+←", () => _ = _vm.Explorer?.Back(), () => _vm.Explorer?.CanBack == true);
+        // VW0a (W1 A): until the 專案畫布 (VW1) builds them, only test and acceptance kits have 建立檔案 ID: for the project open
+        // in 專案, through its 檔案 tab
+        if (DataFolders.Kit() is not null)
+            yield return new LeafAction("projects.ids.build", ShellViewModel.ProjectsKey, LabelOf(ShellViewModel.ProjectsKey), t("explorer.ids.build"))
+            {
+                Run = () => _ = _vm.Projects?.Files.BuildFileIds(),
+                Can = () => _vm.CurrentKey == ShellViewModel.ProjectsKey && _vm.Projects?.Project is not null,
+            };
         yield return New("forward", "explorer.forward", "Alt+→", () => _ = _vm.Explorer?.Forward(), () => _vm.Explorer?.CanForward == true);
         yield return New("up", "explorer.up", "Alt+↑", () => _ = _vm.Explorer?.Up());
         yield return New("refresh", "explorer.refresh", "F5", () => _ = _vm.Explorer?.Refresh());
@@ -95,6 +104,29 @@ public sealed partial class ShellView
     }
 
     /// <summary>①-⑥: the buttons that are on the page now. An action presses its button, so it does the same, and asks the same.</summary>
+    /// <summary>LN4 (H13 A): 筆記健檢, 備份成 ZIP and 版本歷史 can be found in 指令 (no keys of their own).</summary>
+    private IEnumerable<LeafAction> NotesActions()
+    {
+        string lang = _vm.Language;
+        string N(string key) => DuplexScanPDF.Notes.UI.NotesText.Get(lang, key).TrimEnd('…');
+        string group = LabelOf(ShellViewModel.NotesKey);
+        void Go(Action<DuplexScanPDF.Notes.UI.ViewModels.AllNotesViewModel> then)
+        {
+            if (_vm.CurrentKey != ShellViewModel.NotesKey) _vm.Navigate(ShellViewModel.NotesKey);
+            if (_vm.Notes is { } notes) then(notes);
+        }
+        // V1.0.0 (T629): 筆記健檢 and 備份成 ZIP go to 筆記 themselves, so they are offered on every page (版本歷史 only on 筆記)
+        yield return new LeafAction("notes.doctor", LeafAction.Everywhere, group, N("notes.tools.doctor"))
+        { Run = () => Go(n => n.OpenDoctorCommand.Execute(null)), Can = () => !_closePending && _vm.Notes is not null };
+        yield return new LeafAction("notes.backup", LeafAction.Everywhere, group, N("notes.tools.backup"))
+        { Run = () => Go(n => n.OpenBackup()), Can = () => !_closePending && _vm.Notes is { Roots.Count: > 0 } };
+        yield return new LeafAction("notes.history", ShellViewModel.NotesKey, group, N("md.history"))
+        {
+            Run = () => Go(n => n.Detail?.OpenHistory()),
+            Can = () => !_closePending && _vm.CurrentKey == ShellViewModel.NotesKey && _vm.Notes?.Detail is { ShowMdHistory: true },
+        };
+    }
+
     private IEnumerable<LeafAction> ModeActions()
     {
         (string Page, string Button, string Text, string[] Keys)[] all =

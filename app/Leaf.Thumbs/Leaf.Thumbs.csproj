@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- VW0b (spec _handoff/VW0B_PREVIEW_DRAG_SPEC_zh_TW.md, W10 A, B4 A, B5 A; the user chose all A 2026-12-29): the 縮圖幫手.
+       It asks Windows for the thumbnail it already has for a file (videos, Office), the one Windows' own 檔案總管 shows.
+       Leaf Studio starts it when it needs one and ends it after 60 s idle, after 5 s on one picture, or when Leaf ends: a
+       thumbnail program another product installed can only take this process down, never Leaf. No package, no network;
+       it writes only the one file Leaf names for each answer. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Leaf Studio Thumbs</AssemblyName>
+    <RootNamespace>DuplexScanPDF.Thumbs</RootNamespace>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

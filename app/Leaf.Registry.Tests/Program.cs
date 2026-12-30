@@ -64,6 +64,7 @@ internal static class Program
             Run("R14-v9-note-refs-and-backup", R14NoteRefsAndBackup);
             Run("R15-v10-source-cancellations", R15SourceCancellations);
             Run("R16-archived-read-only", R16ArchivedReadOnly);
+            Run("R17-v13-file-operations-remade", R17FileOperationsRemade);          // VW0a (W8 A)
         }
         finally
         {
@@ -183,7 +184,8 @@ internal static class Program
         // S6.10 (X9 A, user 2026-12-01): version 8 adds file_operations, so the latest is 8.
         // S6.15 (K2 A, user 2026-12-02): version 9 lets note_refs hold links between notes, so the latest is 9.
         // S6.34 (H6, H7 A, user 2026-12-08): version 11 adds agent_actions and agent_projects, so the latest is 11.
-        Eq(12, Schema.Latest, "S6.83w has schema version 12");          // S6.83w (Q3 A, the user 2026-12-27): was 11
+        // VW0a (W8 A, the user 2026-12-28: 「Yes, change both」): version 13 adds file_assets and remakes file_operations, so the latest is 13.
+        Eq(13, Schema.Latest, "VW0a has schema version 13");          // S6.83w (Q3 A, the user 2026-12-27): was 11; VW0a: was 12
         foreach (string t in new[] { "schema_migrations", "workspaces", "projects", "project_members", "project_grants", "cross_project_refs", "project_roots" })
             True(Tables(file).Contains(t), "table " + t);
         using (var r = Open(file)) Eq(Schema.Latest, r.SchemaVersion, "opened again");
@@ -585,6 +587,94 @@ internal static class Program
         }
     }
 
+    /// <summary>R17 (VW0a, W8 A): version 13 makes file_operations again with newfile, delete, delete_forever and restore. A
+    /// catalog at version 12 is backed up first; every row comes over with the same content in the same order; the two guards
+    /// are back; file_assets and file_asset_events are there, their events append only. A 13 that fails leaves version 12 whole.</summary>
+    private static void R17FileOperationsRemade()
+    {
+        string file = Path.Combine(Path.GetDirectoryName(NewFile())!, "v12", "leaf.sqlite");
+        string folder = NewDir("r17-root");
+        const string rows = "SELECT id, project_id, actor_id, actor_type, action, root_id, path, target_root_id, target_path, sha256, detail, result, created_at FROM file_operations ORDER BY rowid";
+        static string[] Rows(Sqlite db, string sql) => db.Query(sql).Select(row => string.Join("|", row.Select(x => x ?? "(null)"))).ToArray();
+        ProjectId project;
+        RootId root;
+        using (var old = Ok(ProjectRegistry.Open(file, NewClock(), Schema.All.Where(m => m.Version <= 12).ToArray()), "open v12"))
+        {
+            Eq(12, old.SchemaVersion, "fixture version");
+            var workspace = Ok(old.CreateWorkspace(Alice, "w"), "workspace");
+            project = Ok(old.CreateProject(Alice, workspace.Id, null, "p"), "project").Id;
+            root = Ok(old.RegisterRoot(Alice, project, folder, RootAccess.Read), "root").Id;
+            Ok(old.SetRootAccess(Alice, root, RootAccess.ReadWrite), "writable");          // one row, root_access
+            Ok(old.Writing(() =>
+            {
+                old.RecordFileOperation(Alice, project, "mkdir", root, "a", null, null, null, "explorer", "ok");
+                old.RecordFileOperation(Alice, project, "move", root, "a", root, "b", null, "explorer", "ok");
+                old.RecordFileOperation(Alice, project, "copy", root, "c.txt", null, null, new string('a', 64), "explorer:from_outside", "ok");
+                return Result<int>.Success(0);
+            }), "rows");
+            Code(LeafErrors.DbError, old.Writing(() =>
+            {
+                old.RecordFileOperation(Alice, project, "delete", root, "c.txt", null, null, null, "explorer", "ok");
+                return Result<int>.Success(0);
+            }), "version 12 refuses a delete row");
+        }
+        string[] before;
+        using (var db = new Sqlite(file, create: false)) before = Rows(db, rows);
+        Eq(4, before.Length, "four rows before");
+
+        // a 13 that fails half way: rolled back whole, version 12 and its rows as they were
+        string copy = Path.Combine(NewDir("r17-copy"), "leaf.sqlite");
+        File.Copy(file, copy);
+        var broken = Schema.All.Where(m => m.Version <= 12).Append(new Migration(13, Schema.V13.Sql + "\nTHIS IS NOT SQL;")).ToArray();
+        Code(LeafErrors.DbError, ProjectRegistry.Open(copy, NewClock(), broken), "a failing 13");
+        using (var db = new Sqlite(copy, create: false))
+        {
+            Eq("12", db.Scalar("SELECT max(version) FROM schema_migrations"), "still version 12");
+            Eq(string.Join("\n", before), string.Join("\n", Rows(db, rows)), "the rows as they were");
+            Eq("2", db.Scalar("SELECT count(*) FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'file_operations'"), "the guards as they were");
+            Eq("0", db.Scalar("SELECT count(*) FROM sqlite_master WHERE name IN ('file_assets', 'file_operations_v13')"), "nothing half made");
+        }
+
+        using (var upgraded = Open(file))
+        {
+            Eq(13, upgraded.SchemaVersion, "upgraded");
+            string backup = Directory.GetFiles(Path.Combine(Path.GetDirectoryName(file)!, "backup"), "leaf-v12-*.sqlite").Single();
+            Eq(backup, upgraded.LastBackupPath, "backed up first");
+            using (var snapshot = new Sqlite(backup, create: false)) Eq(12, Schema.CurrentVersion(snapshot), "the backup is version 12");
+            Ok(upgraded.Writing(() =>
+            {
+                foreach (string action in new[] { "newfile", "delete", "delete_forever", "restore" })
+                    upgraded.RecordFileOperation(Alice, project, action, root, "d.txt", null, null, null, "explorer", "ok");
+                return Result<int>.Success(0);
+            }), "the new actions are kept");
+            Eq("copy,move,mkdir,root_access", string.Join(",", Ok(upgraded.ListFileOperations(Alice, project), "list").Select(o => o.Action).Skip(4)), "the old rows, newest first, after the new ones");
+        }
+        using (var db = new Sqlite(file, create: false))
+        {
+            Eq(string.Join("\n", before), string.Join("\n", Rows(db, rows).Take(4)), "every old row, the same content, the same order");
+            foreach (string sql in new[] { "UPDATE file_operations SET result = 'x'", "DELETE FROM file_operations" })
+                True(Throws(() => db.Execute(sql)), "guarded: " + sql);
+            Eq("8", db.Scalar("SELECT count(*) FROM file_operations"), "all eight rows kept");
+            foreach (string t in new[] { "file_assets", "file_asset_events" })
+                Eq("1", db.Scalar("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?", t), "table " + t);
+            Eq("0", db.Scalar("SELECT count(*) FROM sqlite_master WHERE name = 'file_operations_v13'"), "no table left over");
+            string asset = Guid.NewGuid().ToString("D");
+            db.Execute("INSERT INTO file_assets (id, project_id, root_id, rel_path, full_path, is_folder, byte_length, modified_at, state, created_at, updated_at) " +
+                "VALUES (?, ?, ?, 'x.txt', NULL, 0, 1, 'now', 'ok', 'now', 'now')", asset, LeafIds.Format(project), LeafIds.Format(root));
+            True(Throws(() => db.Execute("INSERT INTO file_assets (id, project_id, root_id, rel_path, full_path, is_folder, byte_length, modified_at, state, created_at, updated_at) " +
+                "VALUES (?, ?, NULL, NULL, NULL, 0, 1, 'now', 'ok', 'now', 'now')", Guid.NewGuid().ToString("D"), LeafIds.Format(project))), "a file is in a project folder or has a full path");
+            db.Execute("INSERT INTO file_asset_events (id, asset_id, at, kind, from_path, to_path, by) VALUES (?, ?, 'now', 'found', NULL, 'x.txt', 'scan')", Guid.NewGuid().ToString("D"), asset);
+            foreach (string sql in new[] { "UPDATE file_asset_events SET kind = 'moved'", "DELETE FROM file_asset_events" })
+                True(Throws(() => db.Execute(sql)), "events guarded: " + sql);
+        }
+    }
+
+    private static bool Throws(Action a)
+    {
+        try { a(); return false; }
+        catch (SqliteError) { return true; }
+    }
+
     /// <summary>R16 (S6.25 C3 A): in an archived project and the ones below it only reading, looking at who has access and
     /// unarchiving work; a reference can still be taken back from the end that is not archived.</summary>
     private static void R16ArchivedReadOnly()
@@ -659,7 +749,7 @@ internal static class Program
 
         using (var upgraded = Open(file))
         {
-            Eq(12, upgraded.SchemaVersion, "upgraded version");          // S6.83w (Q3 A): was 11
+            Eq(13, upgraded.SchemaVersion, "upgraded version");          // S6.83w (Q3 A): was 11; VW0a (W8 A, the user 2026-12-28): was 12
             string backup = Directory.GetFiles(folder, "leaf-v8-*.sqlite").Single();
             Eq(backup, upgraded.LastBackupPath, "reported backup path");
             using (var snapshot = new Sqlite(backup, create: false))
@@ -715,7 +805,7 @@ internal static class Program
         Eq(oldBackupSha, Sha(existing), "existing backup unchanged");
 
         string empty = NewFile();
-        using (var fresh = Open(empty)) Eq(12, fresh.SchemaVersion, "new database directly at v12");          // S6.83w (Q3 A): was 11
+        using (var fresh = Open(empty)) Eq(13, fresh.SchemaVersion, "new database directly at v13");          // S6.83w (Q3 A): was 11
         True(!Directory.Exists(Path.Combine(Path.GetDirectoryName(empty)!, "backup")), "new database has no backup folder");
     }
 
@@ -743,7 +833,7 @@ internal static class Program
         }
         using (var now = Open(file))
         {
-            Eq(12, now.SchemaVersion, "upgraded");          // S6.83w (Q3 A): was 11
+            Eq(13, now.SchemaVersion, "upgraded");          // S6.83w (Q3 A): was 11; VW0a (W8 A, the user 2026-12-28): was 12
             Eq(before, now.Connection.Scalar(rows), "the sources are the same");
             Eq("0", now.Connection.Scalar("SELECT count(*) FROM sources WHERE " + Schema.Cancelled("sources")), "none is cancelled");
             using var backup = new Sqlite(now.LastBackupPath!, create: false);

@@ -47,7 +47,7 @@ README_DOTNET = '系統需有 .NET 10 Runtime。'
 # V1c (R4 A): the release packages carry their own .NET
 README_DOTNET_SELF = '已內含 .NET 10，不用另外安裝。'
 # V1c: the helper programs; Leaf copies LeafUpdate.exe alone out of the folder, so in a self-contained package it is one file
-HELPERS = ('app/Dsp.BgWorker',)
+HELPERS = ('app/Dsp.BgWorker', 'app/Leaf.Thumbs')          # VW0b (W10 A): the 縮圖幫手 too
 UPDATER_PROJECT = 'app/LeafUpdate'
 
 

@@ -31,7 +31,7 @@ Sections (D13: the three products become one DuplexScanPDF; this is the safety n
           Leaf.Worker.Tests (S6.13: the local worker, LW1-LW12), Leaf.Bridge.Tests (S6.34: the bridge to Leaf Chat,
           BR1-BR31), Leaf.Tools.Engine.Tests (S6.13: the engine tool with
           the real engine, EN1-EN8; no engine -> NOT_RUN),
-          real-window smoke shell-tour (5 runs, gap < 1.5 s).  No .NET SDK -> NOT_RUN.  --quick: no smoke.
+          real-window smoke shell-tour (5 runs, gap < 1.5 s), project canvas (VW2a, 5 runs).  No .NET SDK -> NOT_RUN.  --quick: no smoke.
   studio  PDF Studio (WP4-D): COPY the source, relax global.json in the copy only (it pins
           SDK 10.0.402 with roll-forward disabled; user decision 2026-11-03), build the tests
           and the Worker, run the modes in suite_components.json.  --security-wp4b checks the
@@ -453,14 +453,14 @@ def retired_python_present():
 
 # --------------------------------------------------------------------- 1c. DuplexScanPDF shell (S4.0)
 CONTRACTS_ITEM = 'Leaf.Contracts.Tests (K1-K9)'   # S6.1 (X9 A): the shared contracts of the V5.5 plan's F1
-REGISTRY_ITEM = 'Leaf.Registry.Tests (R1-R16)'   # S6.2 (Y9 A): the project registry of the V5.5 plan's F2; S6.10 (X9 A): R13; S6.15 (K9 A): R14; S6.24 (N6 A): R15; S6.25 (C5 A): R16
+REGISTRY_ITEM = 'Leaf.Registry.Tests (R1-R17)'   # VW0a (W8 A): R17 version 13; S6.2 (Y9 A): the project registry of the V5.5 plan's F2; S6.10 (X9 A): R13; S6.15 (K9 A): R14; S6.24 (N6 A): R15; S6.25 (C5 A): R16
 ARTIFACTS_ITEM = 'Leaf.Artifacts.Tests (A1-A13)'   # S6.3 (Z9 A): sources and artifacts of the V5.5 plan's F3
 TASKS_ITEM = 'Leaf.Tasks.Tests (J1-J12)'   # S6.4 (Q9 A): the task core of the V5.5 plan's F4
 BLOCKS_ITEM = 'Leaf.Blocks.Tests (BC1-BC20)'   # S6.5 (B9 A): the block notes of the V5.5 plan's F5; S6.15 (K9 A): BC13-BC18; S6.16: BC19; S6.35: BC20
 SEARCH_ITEM = 'Leaf.Search.Tests (SR1-SR15)'   # S6.6 (G9 A): the knowledge search of the V5.5 plan's F6
 TOOLS_ITEM = 'Leaf.Tools.Tests (TL1-TL20)'   # S6.7 (P9 A): the tool bus of the V5.5 plan's F7; S6.18 (V9 A): TL15-TL18
 AGENTS_ITEM = 'Leaf.Agents.Tests (AG1-AG14)'   # S6.8 (H9 A): handoffs and agents of the V5.5 plan's F8
-WORKSPACE_ITEM = 'Leaf.Workspace.Tests (WS1-WS117)'   # S6.83w (P1-P7, Q1-Q6 A): WS112-WS117 the project sync; S6.9 (W9 A): the service of the 專案 page (F9); S6.10 (X9 A): WS13-WS24; S6.11 (E9 A): WS25-WS34; S6.12 (G9 A): WS35-WS44; S6.14 (J9 A): WS45-WS56; S6.15 (K9 A): WS57-WS62; S6.16 (U10 A): WS63-WS70; S6.17 (O9 A): WS71-WS80; S6.18 (V9 A): WS81-WS86; S6.19 (A9 A): WS87-WS94 audio; S6.21 (E10 A): WS95-WS97; S6.24 (N6 A): WS98-WS101 cancelling a source; S6.25 (C5 A): WS102-WS104 archived projects; S6.38 (U6 A): WS108-WS109 uploads; S6.39 (S6 A): WS110 Skills; S6.40 (W6 A): WS111 the terminal folder
+WORKSPACE_ITEM = 'Leaf.Workspace.Tests (WS1-WS139)'   # VW0b (W9, W12 A): WS138-WS139 where a file is; VW0a (W3, W7 A; W1, W2, W4, W5, W8 A): WS130 the 畫布 record, WS131-WS137 the file IDs; S6.83w (P1-P7, Q1-Q6 A): WS112-WS117 the project sync; S6.9 (W9 A): the service of the 專案 page (F9); S6.10 (X9 A): WS13-WS24; S6.11 (E9 A): WS25-WS34; S6.12 (G9 A): WS35-WS44; S6.14 (J9 A): WS45-WS56; S6.15 (K9 A): WS57-WS62; S6.16 (U10 A): WS63-WS70; S6.17 (O9 A): WS71-WS80; S6.18 (V9 A): WS81-WS86; S6.19 (A9 A): WS87-WS94 audio; S6.21 (E10 A): WS95-WS97; S6.24 (N6 A): WS98-WS101 cancelling a source; S6.25 (C5 A): WS102-WS104 archived projects; S6.38 (U6 A): WS108-WS109 uploads; S6.39 (S6 A): WS110 Skills; S6.40 (W6 A): WS111 the terminal folder
 WORKER_ITEM = 'Leaf.Worker.Tests (LW1-LW12)'   # S6.13 (B9 A): the local worker
 ENGINE_ITEM = 'Leaf.Tools.Engine.Tests (EN1-EN8)'   # S6.13 (B9 A): the engine tool, with the real engine (none -> NOT_RUN)
 STEM_ITEM = 'LeafStem.Tests (121 from Leaf Stem, ST1-ST15)'   # S6.77: ST15 programs held still until they are in their job; S6.60 (F5 A): the services from Leaf Stem v5.4.0; what became of its 227 tests: _handoff/S6_60_STEM_TEST_MAP.json
@@ -468,6 +468,7 @@ BRIDGE_ITEM = 'Leaf.Bridge.Tests (BR1-BR36)'   # S6.34 (H7 A): the bridge to Lea
 CANVAS_ITEM = 'canvas preview (WebView2, real window)'   # S6.49 (W1-W2 A): tools/smoke_canvas.py; no runtime -> NOT_RUN
 DOCK_ITEM = 'window dock (two real windows)'   # S6.82 (K8 A): tools/smoke_dock.py
 QUICKEDIT_ITEM = 'quick edit window (real window)'   # S6.82b (E5 A): tools/smoke_quickedit.py
+PROJCANVAS_ITEM = 'project canvas smoke (5 runs)'   # VW2a: tools/smoke_projcanvas.py, the 專案畫布 in the real window
 AIMANAGER_ITEM = 'AI task manager (real window)'   # S6.82c (spec 7): tools/smoke_aimanager.py
 MEDIA_ITEM = 'media player (WebView2, real window)'   # S6.81 (M1 A): tools/smoke_media.py; no runtime -> NOT_RUN
 DICTATION_ITEM = 'speech recognition (Windows SAPI, WAV file)'   # S6.50 (V6 A): tools/smoke_dictation.py; no voice/recognizer -> NOT_RUN
@@ -505,7 +506,7 @@ def section_shell(ctx):
     retire_test('T198')
     dotnet = shutil.which('dotnet')
     if not dotnet:
-        for label in (SHELL_TESTS_ITEM, SHELL_DEBUG_ITEM, 'Imaging.Tests (I1-I28, E1, P1-P2)', 'Collection.Tests (C1-C20, P1-P4, R1-R11, E1-E12, W1-W11, X1-X11)', CONTRACTS_ITEM, REGISTRY_ITEM, ARTIFACTS_ITEM, TASKS_ITEM, BLOCKS_ITEM, SEARCH_ITEM, TOOLS_ITEM, AGENTS_ITEM, WORKSPACE_ITEM, WORKER_ITEM, BRIDGE_ITEM, STEM_ITEM, ENGINE_ITEM, 'shell smoke (5 runs)', CANVAS_ITEM, MEDIA_ITEM, DOCK_ITEM, QUICKEDIT_ITEM, AIMANAGER_ITEM, DICTATION_ITEM):
+        for label in (SHELL_TESTS_ITEM, SHELL_DEBUG_ITEM, 'Imaging.Tests (I1-I28, E1, P1-P2)', 'Collection.Tests (C1-C20, P1-P4, R1-R11, E1-E12, W1-W11, X1-X11)', CONTRACTS_ITEM, REGISTRY_ITEM, ARTIFACTS_ITEM, TASKS_ITEM, BLOCKS_ITEM, SEARCH_ITEM, TOOLS_ITEM, AGENTS_ITEM, WORKSPACE_ITEM, WORKER_ITEM, BRIDGE_ITEM, STEM_ITEM, ENGINE_ITEM, 'shell smoke (5 runs)', PROJCANVAS_ITEM, CANVAS_ITEM, MEDIA_ITEM, DOCK_ITEM, QUICKEDIT_ITEM, AIMANAGER_ITEM, DICTATION_ITEM):
             s.item(label, None, 'no .NET SDK (dotnet not on PATH)')
         return s.close()
     app = ROOT / 'app'
@@ -549,6 +550,7 @@ def section_shell(ctx):
         s.item(STEM_ITEM, None, 'not built')
         s.item(ENGINE_ITEM, None, 'not built')
         s.item('shell smoke (5 runs)', None, 'not built')
+        s.item(PROJCANVAS_ITEM, None, 'not built')
         s.item(CANVAS_ITEM, None, 'not built')
         s.item(MEDIA_ITEM, None, 'not built')
         s.item(DOCK_ITEM, None, 'not built')
@@ -702,6 +704,7 @@ def section_shell(ctx):
         s.item(ENGINE_ITEM, code == 0 and ' 0 failed' in summary and ' 8 passed' in summary, summary)
     if ctx['quick']:
         s.item('shell smoke (5 runs)', None, '--quick')
+        s.item(PROJCANVAS_ITEM, None, '--quick')
         s.item(CANVAS_ITEM, None, '--quick')
         s.item(MEDIA_ITEM, None, '--quick')
         s.item(DOCK_ITEM, None, '--quick')
@@ -713,6 +716,12 @@ def section_shell(ctx):
                       '--exe', str(app / 'Shell.Desktop' / 'bin' / 'Release' / 'net10.0' / 'Leaf Studio.exe'),
                       '--tests', str(tests.with_suffix('.exe')), '--evidence', str(shell_ev)], log, cwd=ROOT, env=titled(env, '外框'), timeout=1500)
     s.item('shell smoke (5 runs)', code == 0, _dotnet_summary(text, 'SHELL SMOKE') or 'exit %s' % code)
+    # VW2a (spec 5): the 專案畫布 in the real window, 2,000 made-up files, in folders of its own (APPDATA and LOCALAPPDATA too);
+    # the person's folders are checked unchanged afterwards. Automated: AUTOMATED_PASS_ONLY at most.
+    code, text = run([sys.executable, str(ROOT / 'tools' / 'smoke_projcanvas.py'),
+                      '--exe', str(app / 'Shell.Desktop' / 'bin' / 'Release' / 'net10.0' / 'Leaf Studio.exe'),
+                      '--evidence', str(shell_ev / 'projcanvas')], log, cwd=ROOT, env=titled(env, '專案'), timeout=1500)
+    s.item(PROJCANVAS_ITEM, code == 0, _dotnet_summary(text, 'PROJECT CANVAS SMOKE') or 'exit %s' % code)
     # S6.49 (W1-W2 A): the Canvas preview in a real window: script runs, every request out is refused (a counting server on
     # 127.0.0.1 of the test's own; no internet). No WebView2 runtime: NOT_RUN. Automated: AUTOMATED_PASS_ONLY at most.
     code, text = run([sys.executable, str(ROOT / 'tools' / 'smoke_canvas.py'),

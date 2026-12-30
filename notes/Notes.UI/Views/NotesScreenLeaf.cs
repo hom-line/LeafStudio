@@ -32,6 +32,13 @@ internal static class NotesScreenLeaf
         return control;
     }
 
+    /// <summary>LN2: a control's text key changes (源碼 / 閱讀).</summary>
+    internal static void Rekey(Control control, string key, string lang)
+    {
+        control.SetValue(TextKeyProperty, key);
+        Apply(control, lang);
+    }
+
     /// <summary>Re-labels every keyed control under <paramref name="root"/> (visual and logical trees, so flyout
     /// content is included).</summary>
     internal static void Relabel(Control root, string lang)

@@ -19,7 +19,7 @@ SEGMENTS = [
     (r's621|s623|s624|s628|s683e|s683f|s683g|s683h', '檔案總管'),
     (r's683j|s683k|s683l', '筆記'),          # S6.83j (J10 A): the notes graph; S6.83k: code in notes
     (r's63[4-9]|s64\d|s65[0-7]|s666|s667|s668|s670|s683[no]', '聊天'),
-    (r's658|s659|s413b|s415|s683[pqrstuvw]|v100', '設定'),          # S6.83w: the projects sync; V1.0.0
+    (r's658|s659|s413b|s415|s683[pqrstuvw]|v10[01]', '設定'),          # S6.83w: the projects sync; V1.0.0; V1.0.1 update screens
     (r's66[1-4]|s67[2-6]|s679|s680|s681|s683b|s683m', '工作台'),
     (r's665|s682\w*|s683|s683d', 'AI'),
     (r's411|s412|s53b', 'PDF'),

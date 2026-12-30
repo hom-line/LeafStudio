@@ -315,7 +315,7 @@ internal static partial class Program
                         {
                             SameDrive = (_, _) => false,
                             Copied = temp => { if (spoil) File.WriteAllText(folder ? Path.Combine(temp, "deep", "f.txt") : temp, "wrong"); },
-                            ProjectRecord = (action, _, _, result, sha) => rows.Add((action, result, sha)),
+                            ProjectRecord = (action, _, _, result, sha, _) => rows.Add((action, result, sha)),
                         };
                         var item = S621Item(Path.Combine(from, "x"));
                         var how = replace ? ExplorerConflict.Replace : ExplorerConflict.Ask;
@@ -374,7 +374,8 @@ internal static partial class Program
             var ops = S627Section(page, PN.SectionOps);
             True(ops.Summary.StartsWith("刪除", StringComparison.Ordinal), ops.Summary);
             using var s = WorkspaceService.Open(leaf, NewDir("s628-temp")).Value;
-            Eq(0, s.FileOps.Recent(p.Id, 100).Value.Count(o => o.Action == "delete"), "the database has no deletes");
+            // VW0a (W8 A, the user 2026-12-28: 「Yes, change T456」): since version 13 the project's record has its deletes (was 0)
+            Eq(@"sub\b.txt,sub\a.txt", string.Join(",", s.FileOps.Recent(p.Id, 100).Value.Where(o => o.Action == "delete").Select(o => o.Path)), "the database has the 2 deletes");
         }
         finally { Close(window, vm); seed.Dispose(); }
     }

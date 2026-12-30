@@ -294,7 +294,4 @@ public sealed partial class HomeChatView
         }
     }
 
-    /// <summary>The settings' 一般: 記憶….</summary>
-    private Control MemoryRowInSettings() => Field(_t("chat.mem.set"), Stack(6, ChatLook.Text(_t("chat.mem.set.about"), LeafMetrics.Small, "Muted", wrap: true),
-        Row(Plain(Names.SetMemory, "chat.mem.set.open", () => ShowMemory()))));
 }

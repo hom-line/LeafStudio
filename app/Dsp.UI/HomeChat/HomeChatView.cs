@@ -19,7 +19,11 @@ namespace DuplexScanPDF.Shell.UI.HomeChat;
 /// <param name="Theme">Leaf Studio's theme (ShellSettings.Theme*); <paramref name="SetTheme"/> changes it at once.</param>
 /// <param name="OpenSettings">Leaf Studio's 設定 page.</param>
 /// <param name="Language">The interface language's name as shown.</param>
-public sealed record HomeChatHost(Func<string> Theme, Action<string> SetTheme, Action OpenSettings, string Language)
+/// <param name="Account">ACCOUNT_MENU: the account and sync (null: shown as 訪客, its items do nothing).</param>
+/// <param name="OpenChatSettings">ACCOUNT_MENU segment 2 (B4 A): the 設定 page at Leaf Chat's cards (the tab: "general", "hardware",
+/// "sampling", or "" for the first).</param>
+public sealed record HomeChatHost(Func<string> Theme, Action<string> SetTheme, Action OpenSettings, string Language, HomeAccount? Account = null,
+    Action<string>? OpenChatSettings = null)
 {
     public static readonly HomeChatHost None = new(() => "system", _ => { }, () => { }, "");
 }
@@ -510,7 +514,8 @@ public sealed partial class HomeChatView : UserControl
             g.Children.Add(c);
             var b = ChatLook.Button(name, text(key + ".tip"), g, "row", act);
             b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            b.Padding = new Thickness(12, 9);
+            // T708: tighter rows (9 -> 6) so the side bar fits a 900-tall window with the account row under the five
+            b.Padding = new Thickness(12, 6);
             return b;
         }
         var footList = new StackPanel
@@ -574,9 +579,11 @@ public sealed partial class HomeChatView : UserControl
         var footGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { footList, footRow } };
         Grid.SetColumn(footFold, 1);
         footGrid.Children.Add(footFold);
-        var footer = ChatLook.Panel(footGrid, 18, "Raised");
+        var footer = ChatLook.Panel(BuildAccount(footGrid), LeafMetrics.CardRadius, "Raised");          // ACCOUNT_MENU A1 A: the account row under the five
         footer.Name = Names.Footer;
-        footer.Padding = new Thickness(4);
+        footer.Padding = new Thickness(6);
+        // ACCOUNT_MENU segment 2 (B6 A): drawn as the 設定 page's cards (their radius and background)
+        footer[!Border.BackgroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("NcCard");
         _brandSide.Children.Add(_mark);
         var brandRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { _brandSide, _title }, Margin = new Thickness(4, 2, 0, 4) };
         var sideBody = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto"), RowSpacing = 8, Margin = new Thickness(12) };
@@ -626,6 +633,8 @@ public sealed partial class HomeChatView : UserControl
                 RailBtn(Names.RailMcp, "mcp", "chat.v10.mcp.tip", ShowMcp),
                 RailBtn(Names.RailSkills, "skills", "chat.v10.skills.tip", () => ShowSkills(), "Accent"),
                 RailBtn(Names.RailSettings, "gear", "chat.v10.settings.tip", () => ShowSettings()),
+                // ACCOUNT_MENU A1 A: the account with the side bar folded: 帳號與同步
+                RailBtn(Names.RailAccount, "user", "sync.title", () => { if (_host.Account is { } a) a.Run("window", this); }),
             },
         }, 16, "Raised");
         railFoot.VerticalAlignment = VerticalAlignment.Bottom;
@@ -737,6 +746,17 @@ public sealed partial class HomeChatView : UserControl
         AddHandler(KeyDownEvent, (_, e) => Keys(e), Avalonia.Interactivity.RoutingStrategies.Tunnel);
         TrackHeld();          // S6.70
         _userFold = _vm.Prefs.SideFolded;
+        // ACCOUNT_MENU segment 2: a button on the 設定 page's Leaf Chat cards came back here to open its window
+        if (_vm.Asked is { } asked)
+        {
+            _vm.Asked = null;
+            void Open(object? sender, Avalonia.VisualTreeAttachmentEventArgs e)
+            {
+                AttachedToVisualTree -= Open;
+                Dispatcher.UIThread.Post(() => OpenAsked(asked), DispatcherPriority.Loaded);
+            }
+            AttachedToVisualTree += Open;
+        }
     }
 
     private bool _userFold;
@@ -997,6 +1017,7 @@ public sealed partial class HomeChatView : UserControl
         }
         // S6.LH4 (M5 A): /記住 … and /記憶
         if (MemoryCommand(trimmed)) return;
+        if (EvalCommand(trimmed)) return;          // S6.LH6
         if (trimmed.StartsWith('/') && !trimmed.Any(char.IsWhiteSpace))
         {
             _vm.StopTalk();   // S6.66
@@ -1032,6 +1053,8 @@ public sealed partial class HomeChatView : UserControl
             if (trimmed.Length > 0) QueueTyped(_laterKey);
             return;
         }
+        // S6.LH6 (E13 A): an evaluation uses the model now
+        if (trimmed.Length > 0 && _vm.EvalRunning) { Say("chat.eval.running"); return; }
         if (trimmed.Length > 0 && !_vm.Answering && !CloudReady(Enter)) return;
         if (_vm.Send(typed)) { _input.Text = ""; _status.IsVisible = false; }
         CloseHistory();
@@ -1082,6 +1105,7 @@ public sealed partial class HomeChatView : UserControl
                 Children = { ChatLook.Text("/guide", LeafMetrics.Small + 1, "AccentText", FontWeight.SemiBold), ChatLook.Text(_t("chat.guide.cmd"), LeafMetrics.Small + 1) },
             }, "row", ShowGuide));
         MemorySlash(typed);          // S6.LH4 (M5 A)
+        EvalSlash(typed);            // S6.LH6
         _slash.IsVisible = _slash.Children.Count > 0;          // S6.LH4: /記住, /記憶 too
     }
 
@@ -1569,7 +1593,9 @@ public sealed partial class HomeChatView : UserControl
                 line.Todos is { } todos ? string.Concat(todos.Select(t => t.Id + t.Status + t.Content.Length + ";")) : "", line.Steer,
                 line.ToolState == "asking" ? _vm.Queued.Count(q => q.Steer) : 0,
                 // CHAT_VERSIONS: which version
-                line.Versions.Count, line.Shown);
+                line.Versions.Count, line.Shown,
+                // S6.LH5: the turn card, and what became of its changes
+                TurnKey(line));
         }
         // S6.67: many lines to be drawn again (a long conversation opened, or one that begins or ends an answer, codex667 #4): the older ones wait
         // S6.68 (F5 A): side-by-side answers too (one key for every line, codex667 2nd #8), and they wait in their columns as the others do
@@ -1693,6 +1719,8 @@ public sealed partial class HomeChatView : UserControl
             done.Name = Names.Done(i);
             parts.Children.Add(done);
         }
+        // S6.LH5 (G5 A): what the answer proposed to change, above its buttons
+        if (!mine && line.Changes is { Count: > 0 }) parts.Children.Add(TurnCard(i, line));
         if (!mine && !line.Streaming && line.Problem is null && line.Text.Length > 0)
         {
             string text = line.Text;

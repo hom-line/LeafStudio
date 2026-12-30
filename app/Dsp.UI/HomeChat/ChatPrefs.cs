@@ -106,6 +106,8 @@ public sealed class ChatPrefs
     public bool AutoCompact { get; set; } = true;
     /// <summary>S6.LH3 (D13 A): after an answer of a local model, the next question it suggests is shown grey in the empty input (on by default).</summary>
     public bool Ghost { get; set; } = true;
+    /// <summary>S6.LH5 (G13 A): Leaf Chat may read the 工作台's folder and propose changes of its files (off until the person turns it on).</summary>
+    public bool WorkbenchFiles { get; set; }
     /// <summary>S6.44: the person's own words for the model (V10's System Message).</summary>
     public string SystemMessage { get; set; } = "";
     /// <summary>V1.0.0 (the user 2026-12-28): the graphics card shown, by its name; empty = 自動, the one with the most memory.</summary>
@@ -243,6 +245,7 @@ public sealed class ChatPrefs
             if (Int(o["historyTurns"]) is { } turns) prefs.HistoryTurns = Math.Clamp(turns, 0, MaxHistoryTurns);
             if (o["autoCompact"]?.GetValueKind() is JsonValueKind.False) prefs.AutoCompact = false;
             if (o["ghost"]?.GetValueKind() is JsonValueKind.False) prefs.Ghost = false;          // S6.LH3
+            if (o["workbenchFiles"]?.GetValueKind() is JsonValueKind.True) prefs.WorkbenchFiles = true;          // S6.LH5
             prefs.SystemMessage = Cut(Str(o["systemMessage"]), MaxSystem);
             prefs.GpuChoice = Cut(Str(o["gpuChoice"]), 200);          // V1.0.0
             if (o["hardwareConsent"]?.GetValueKind() is JsonValueKind.True or JsonValueKind.False) prefs.HardwareConsent = (bool)o["hardwareConsent"]!;
@@ -300,6 +303,7 @@ public sealed class ChatPrefs
             (o.Thinking, o.Preset, o.Model, o.Context, o.Threads, o.GpuLayers, o.MaxTokens, o.RepeatPenalty, o.Temperature, o.HistoryTurns, o.SystemMessage, o.HardwareConsent);
         AutoCompact = o.AutoCompact;    // S6.LH2
         Ghost = o.Ghost;                // S6.LH3
+        WorkbenchFiles = o.WorkbenchFiles;          // S6.LH5
         GpuChoice = o.GpuChoice;        // V1.0.0
         (SideFolded, Tools, Knowledge, KnowledgeNotes, KnowledgeArtifacts, KnowledgeSources) = (o.SideFolded, o.Tools, o.Knowledge, o.KnowledgeNotes, o.KnowledgeArtifacts, o.KnowledgeSources);
         static void Same<T>(ICollection<T> to, IEnumerable<T> from)
@@ -329,7 +333,7 @@ public sealed class ChatPrefs
         {
             ["schema"] = Schema, ["thinking"] = Thinking.ToString(), ["preset"] = Preset, ["model"] = Model, ["context"] = Context, ["threads"] = Threads,
             ["gpuLayers"] = GpuLayers, ["maxTokens"] = MaxTokens, ["repeatPenalty"] = RepeatPenalty, ["temperature"] = Temperature,
-            ["historyTurns"] = HistoryTurns, ["autoCompact"] = AutoCompact, ["ghost"] = Ghost, ["systemMessage"] = SystemMessage, ["gpuChoice"] = GpuChoice, ["hardwareConsent"] = HardwareConsent,
+            ["historyTurns"] = HistoryTurns, ["autoCompact"] = AutoCompact, ["ghost"] = Ghost, ["workbenchFiles"] = WorkbenchFiles, ["systemMessage"] = SystemMessage, ["gpuChoice"] = GpuChoice, ["hardwareConsent"] = HardwareConsent,
             ["hardwareShown"] = Array(HardwareFields.Where(HardwareShown.Contains)),
             ["modelFolders"] = Array(ModelFolders), ["modelFiles"] = Array(ModelFiles),
             ["presets"] = new JsonArray([.. CustomPresets.Select(p => (JsonNode)new JsonObject

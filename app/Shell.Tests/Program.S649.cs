@@ -496,12 +496,12 @@ internal static partial class Program
             Pump(() => S621Has(view, HN.Status) && Named<TextBlock>(view, HN.Status).Text == vm.T("chat.cmd.off"));
             True(!Named<Border>(view, HN.Cli).IsVisible && hc.RunCommand("dir") == "chat.cmd.off" && runner.Asked.Count == 0, "off: nothing");
 
-            home.ShowSettings("general");
+            Am2Settings(view, vm, home, "general");          // ACCOUNT_MENU segment 2 (B7 A): the 設定 page's Leaf Chat · 一般
             Pump(() => S621Has(view, HN.SetCommands));
             True(Named<CheckBox>(view, HN.SetCommands).IsChecked == false, "off in 設定");
             Named<CheckBox>(view, HN.SetCommands).IsChecked = true;
             Pump(() => ChatCommands.Load(chat).Allowed);
-            home.CloseOverlay();
+            home = Am2Back(view, vm);
 
             S643Click(view, HN.RailCli);
             Pump(() => S621Has(view, HN.Explain));

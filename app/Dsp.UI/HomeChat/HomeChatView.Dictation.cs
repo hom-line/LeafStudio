@@ -89,17 +89,4 @@ public sealed partial class HomeChatView
         Dispatcher.UIThread.Post(() => _input.Focus(), DispatcherPriority.Background);
     }
 
-    /// <summary>設定 → 一般: 語音輸入 (what it uses, and the recognizer found).</summary>
-    private Control VoiceRow()
-    {
-        var engine = ChatLook.Text(_t("chat.voice.engine.finding"), LeafMetrics.Small, "Muted", wrap: true);
-        engine.Name = Names.SetVoice;
-        Run(async () =>
-        {
-            var found = await _vm.FindDictation();
-            engine.Text = found is null ? _t("chat.voice.engine.none") : string.Format(System.Globalization.CultureInfo.CurrentCulture, _t("chat.voice.engine"), found.Name);
-        });
-        return Field(_t("chat.voice.title"), Stack(6, ChatLook.Text(_t("chat.voice.about"), LeafMetrics.Small, "Muted", wrap: true),
-            ChatLook.Text(_t("chat.talk.about"), LeafMetrics.Small, "Muted", wrap: true), engine));
-    }
 }

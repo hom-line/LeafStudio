@@ -240,15 +240,15 @@ internal static partial class Program
             True(S648Words(view, HN.WebState).Contains(vm.T("chat.web.off"), StringComparison.Ordinal), "the browser says why");
             True(pages.Seen.Count == 0, "nothing connected while off");
 
-            // turned on in 設定 → 一般
-            home.ShowSettings("general");
+            // turned on in 設定 → 一般 (ACCOUNT_MENU segment 2, B7 A: the 設定 page's Leaf Chat · 一般)
+            Am2Settings(view, vm, home, "general");
             Pump(() => S621Has(view, HN.SetNetwork));
             Named<CheckBox>(view, HN.SetNetwork).IsChecked = true;
             Pump(() => File.Exists(ChatNetwork.PathIn(chat)) && File.ReadAllText(ChatNetwork.PathIn(chat)).Contains("\"allowed\": true", StringComparison.Ordinal)
                 || File.Exists(ChatNetwork.PathIn(chat)) && File.ReadAllText(ChatNetwork.PathIn(chat)).Contains("\"allowed\":true", StringComparison.Ordinal));
             True(hc.Network.Allowed && ChatNetwork.Load(chat).Allowed, "kept in network.json");
             True(!File.Exists(ChatPrefs.PathIn(chat)) || !File.ReadAllText(ChatPrefs.PathIn(chat)).Contains("allowed", StringComparison.Ordinal), "not in Leaf Chat's settings");
-            home.CloseOverlay();
+            home = Am2Back(view, vm);
 
             // the first time: where it connects; 這個功能以後不用再說明
             Named<TextBox>(view, HN.Input).Text = "/fetch https://example.com/x";
@@ -579,9 +579,9 @@ internal static partial class Program
 
             // the settings page lists it; the key is never shown
             var home = S644Home(view);
-            home.ShowSettings("sampling");
+            Am2Settings(view, vm, home, "sampling");          // ACCOUNT_MENU segment 2 (B7 A): Leaf Chat · 取樣 on the 設定 page
             Pump(() => S621Has(view, HN.CloudItem(0)));
-            S643Click(view, HN.CloudItem(0));
+            home = Am2Ask(view, vm, HN.CloudItem(0));
             // the first-use note before the editor (agy648 #10)
             Pump(() => S621Has(view, HN.Explain));
             True(S621Text(view, HN.Explain).Contains(vm.T("chat.net.explain.cloud"), StringComparison.Ordinal), "explains cloud models");

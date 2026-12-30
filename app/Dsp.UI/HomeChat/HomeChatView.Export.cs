@@ -183,9 +183,6 @@ public sealed partial class HomeChatView
 
     // ---------------------------------------------------------------- 備份 (P6 A)
 
-    private Control BackupRow() => Field(_t("chat.v10.set.backup"), Stack(6, ChatLook.Text(_t("chat.backup.about"), LeafMetrics.Small, "Muted", wrap: true),
-        Row(Plain(Names.BackupExport, "chat.backup.export", () => Run(ExportBackup)), Plain(Names.BackupImport, "chat.backup.import", () => Run(ImportBackup)))));
-
     private async Task ExportBackup()
     {
         if (await AskSavePath("leaf-chat-backup-" + DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ".json") is not { } path) return;

@@ -151,7 +151,7 @@ internal static partial class Program
     {
         var (leaf, a, _, note, _) = S683World();
         // S6.83b: 3 more for changes of files (T762), one of them proposes
-        Eq(21, AiLinkContract.Tools.Count, "9 for the folders, 9 for the projects, 3 for changes of files");
+        Eq(22, AiLinkContract.Tools.Count, "9 for the folders, 9 for the projects, 3 for changes of files, leaf_rules (V1.0.0 R1 A; the user agreed to 22, 2026-12-30)");
         Eq(4, AiLinkContract.Tools.Count(t => AiLinkContract.Proposes(t.Name)), "four propose");
         True(AiProjectDesk.Actions.Keys.All(k => AiLinkContract.Tools.Any(t => t.Name == k)) && AiLinkContract.Tools.Any(t => t.Name == AiLinkContract.ProjectRequestTool), "every project tool is listed");
         using var desk = new AiProjectDesk(BridgeStore.Open(leaf).Value);

@@ -34,7 +34,7 @@ internal static partial class Program
     /// <summary>The shell with the 專案 page's Leaf folder <paramref name="leafBase"/> (null = none given).</summary>
     private static (Window Window, ShellViewModel Vm, ShellView View) OpenS69(string? leafBase, Action<string>? openInSystem = null,
         Func<string, LocalWorker?>? worker = null, string? shellData = null, UI.Explorer.IRecycleBin? bin = null,
-        Func<DuplexScanPDF.Notes.Engine.IPdfEngine?>? searchEngine = null)
+        Func<DuplexScanPDF.Notes.Engine.IPdfEngine?>? searchEngine = null, string? previewData = null)
     {
         string shell = shellData ?? NewDir("s69-shell");
         var services = Services(NotesEnv([], out _), shell, openInSystem: openInSystem);
@@ -46,6 +46,7 @@ internal static partial class Program
             CreateNotes = services.CreateNotes, EngineStatus = services.EngineStatus,
             LeafBase = leafBase, TempRoot = NewDir("s69-temp"), LocalWorker = worker, SearchEngine = searchEngine,
             RecycleBin = bin ?? new S621Bin(NewDir("s69-bin")),          // never Windows' real one
+            PreviewData = previewData,          // VW0b: a test folder, or memory only
         };
         return Open(services);
     }

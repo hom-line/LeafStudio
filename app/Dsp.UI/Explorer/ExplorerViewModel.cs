@@ -55,6 +55,22 @@ public sealed class ExplorerServices
     public IShellNewRegistry? ShellNew { get; init; }
     /// <summary>The picture Windows shows for an extension (null: Leaf's own glyphs).</summary>
     public Func<string, Avalonia.Media.IImage?>? FileIcon { get; init; }
+    /// <summary>VW0a (W6 A): the program's one 復原 list (null: this window keeps its own; tests).</summary>
+    public ExplorerHistory? History { get; init; }
+    /// <summary>VW0a (W3 A): watches a project's folders while its 檔案 tab is open (null: not watched).</summary>
+    public ProjectWatchers? Watchers { get; init; }
+
+    /// <summary>VW0a (W1-W5 A): the projects' file IDs, one for the program.</summary>
+    public FileIdKeeper? FileIds { get; init; }
+
+    /// <summary>VW0b (W9 A, B3 A): the pictures of the preview pane, the 詳細資料窗格 and 大圖示 (null: icons only; tests).</summary>
+    public Preview.PreviewService? Previews { get; init; }
+
+    /// <summary>VW1 (C9 A): 在畫布中顯示: a project's 畫布 tab, with the card of this file or folder (null: not offered).</summary>
+    public Action<Guid, string>? ShowInCanvas { get; init; }
+
+    /// <summary>VW1 (C1 A): 設定 › 實驗功能 has the 專案畫布 on (null: off).</summary>
+    public Func<bool>? CanvasOn { get; init; }
 }
 
 /// <summary>The files last cut or copied in Leaf Studio, and the mark they carry on Windows' clipboard.</summary>
@@ -108,6 +124,12 @@ public sealed partial class ExplorerViewModel : IDisposable
         Views = services.Views ?? new ViewModeStore(services.DataFolder);
         Options = services.Options ?? new ExplorerOptionsStore(services.DataFolder);
         Options.Changed += OnOptionChanged;
+        Changes = new LeafFileChanges(services.Places, Grants, services.Projects, services.RecycleBin, services.DataFolder, services.History, services.Clock)
+        {
+            Previews = services.Previews,          // VW0b (B2 A)
+        };
+        Changes.History.Changed += OnHistoryChanged;
+        if (_s.FileIds is { } ids) ids.Found += OnFound;          // VW0a (W2 A)
         Ops = OpsFor(null);
         // a pool timer that posts to the UI thread (the headless test platform does not run DispatcherTimer)
         _debounce = new Timer(_ => Dispatcher.UIThread.Post(() => { if (_active && !_disposed) _ = Refresh(); }), null, Timeout.Infinite, Timeout.Infinite);
@@ -120,6 +142,8 @@ public sealed partial class ExplorerViewModel : IDisposable
     public event Action<string>? FocusRequested;
 
     public GrantStore Grants { get; }
+    /// <summary>VW0a: where this window's changes are made (shared checks, records and 復原 list).</summary>
+    public LeafFileChanges Changes { get; }
     public QuickAccessStore Quick { get; }
     public ViewModeStore Views { get; }
     public ExplorerPolicy Policy => Ops.Policy;
@@ -534,6 +558,17 @@ public sealed partial class ExplorerViewModel : IDisposable
         }
         catch (OperationCanceledException) { return; }
         if (cts.IsCancellationRequested || !ReferenceEquals(_preview, cts)) return;
+        if (result.Picture is null && result.Kind is "image" or "pdf" && HasPreviews)
+        {
+            // VW0b (B3 A): the picture from the preview service; the pane is shown once, with it
+            var picture = await Picture(item, global::DuplexScanPDF.Shell.UI.Preview.PreviewService.Pane, cts.Token);
+            if (cts.IsCancellationRequested || !ReferenceEquals(_preview, cts)) return;
+            // a PDF stays a PDF (its info is shown when no page could be drawn); a project's picture that cannot be read says why
+            result = picture is not null ? result with { Picture = picture }
+                : result.Kind == "image" && Scope?.RootOf(item.FullPath) is not null
+                    ? result with { Kind = "info", Info = result.Info + "\n" + T("projects.preview.reason.format") }
+                    : result;
+        }
         Preview = result;
         Notify();
     }
@@ -545,8 +580,8 @@ public sealed partial class ExplorerViewModel : IDisposable
         {
             switch (item.Kind)
             {
-                case ExplorerKind.Image when item.Length <= MaxPreviewImage:
-                    return new ExplorerPreview("image", item, info, Bytes: File.ReadAllBytes(item.FullPath));
+                case ExplorerKind.Image:          // VW0b (W9 A): the picture is made small by the preview service, never read whole here
+                    return new ExplorerPreview("image", item, info);
                 case ExplorerKind.Pdf:
                     return new ExplorerPreview("pdf", item, info);
                 case ExplorerKind.Note:
@@ -1263,5 +1298,8 @@ public sealed partial class ExplorerViewModel : IDisposable
         _size?.Cancel();
         _count?.Cancel();
         Options.Changed -= OnOptionChanged;
+        Changes.History.Changed -= OnHistoryChanged;
+        if (_s.FileIds is { } ids) ids.Found -= OnFound;
+        StopProjectWatch();
     }
 }

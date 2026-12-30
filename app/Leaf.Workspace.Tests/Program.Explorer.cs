@@ -58,8 +58,9 @@ internal static partial class Program
     }
 
     /// <summary>WS97: a change made in the 檔案總管 inside a project folder is one row of file_operations (detail
-    /// "explorer"); brought in from outside, the row is the target's; outside every project folder, or a delete (the
-    /// table keeps mkdir, rename, copy, move and root_access only), nothing is recorded.</summary>
+    /// "explorer"); brought in from outside, the row is the target's; outside every project folder nothing is recorded.
+    /// VW0a (W8 A, the user 2026-12-28: 「Yes, change both」): a delete is recorded too (until version 13 the table kept
+    /// mkdir, rename, copy, move and root_access only, and a delete was not).</summary>
     private static void WS97ExplorerRecord()
     {
         var (s, p, root, folder) = FilesWorld();
@@ -69,8 +70,11 @@ internal static partial class Program
         True(s.FileOps.RecordFromExplorer("move", Path.Combine(folder, "a.txt"), Path.Combine(folder, "sub", "a.txt"), "ok"), "move recorded");
         True(s.FileOps.RecordFromExplorer("copy", Path.Combine(outside, "b.txt"), Path.Combine(folder, "b.txt"), "ok"), "a copy in from outside is recorded");
         True(!s.FileOps.RecordFromExplorer("copy", Path.Combine(outside, "b.txt"), Path.Combine(outside, "c.txt"), "ok"), "outside: nothing");
-        True(!s.FileOps.RecordFromExplorer("delete", Path.Combine(folder, "a.txt"), null, "ok"), "a delete is not a file_operations action");
-        var ops = Ops(s, p.Id);
+        True(s.FileOps.RecordFromExplorer("delete", Path.Combine(folder, "a.txt"), null, "ok"), "a delete is recorded (VW0a, W8 A)");
+        var all = Ops(s, p.Id);
+        Eq("delete", all[0].Action, "the delete is the newest row");
+        Eq(("a.txt", "explorer", "ok"), (all[0].Path, all[0].Detail, all[0].Result), "its path, detail and result");
+        var ops = all.Skip(1).ToList();
         Eq("copy,move,mkdir,root_access", string.Join(",", ops.Select(o => o.Action)), "three rows, newest first (after making the folder writable)");
         Eq("b.txt", ops[0].Path, "the copy's row is the target's");
         Eq("explorer:from_outside", ops[0].Detail, "and says it came from outside");
@@ -78,5 +82,20 @@ internal static partial class Program
         Eq(@"sub\a.txt", ops[1].TargetPath, "and its target");
         True(ops.Take(3).All(o => o.RootId == root.Id && o.Result == "ok"), "the project folder, ok");
         Eq("explorer", ops[2].Detail, "detail says the 檔案總管 did it");
+    }
+
+    /// <summary>WS130 (VW0a, W7 A): a change made on the 專案畫布 says so in detail ("canvas", "canvas:from_outside"); a
+    /// word that is not one of the two is written as "explorer"; without one it is "explorer", as before.</summary>
+    private static void WS130CanvasRecord()
+    {
+        var (s, p, _, folder) = FilesWorld();
+        using var _s = s;
+        string outside = NewDir("outside");
+        True(s.FileOps.RecordFromExplorer("mkdir", Path.Combine(folder, "畫布"), Path.Combine(folder, "畫布"), "ok", by: "canvas"), "from the 畫布");
+        True(s.FileOps.RecordFromExplorer("copy", Path.Combine(outside, "b.txt"), Path.Combine(folder, "b.txt"), "ok", by: "canvas"), "brought in on the 畫布");
+        True(s.FileOps.RecordFromExplorer("mkdir", Path.Combine(folder, "x"), Path.Combine(folder, "x"), "ok", by: "anything"), "another word");
+        True(s.FileOps.RecordFromExplorer("mkdir", Path.Combine(folder, "y"), Path.Combine(folder, "y"), "ok"), "none");
+        var ops = Ops(s, p.Id);
+        Eq("explorer,explorer,canvas:from_outside,canvas", string.Join(",", ops.Take(4).Select(o => o.Detail)), "newest first");
     }
 }

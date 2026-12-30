@@ -22,6 +22,8 @@ public interface IUpdateHost
     void SetDisplayVersion(string version);
     /// <summary>A step was reached: "unpacked", "moved-old" (between the two renames). Tests make the next step fail here.</summary>
     void Step(string name);
+    /// <summary>V1.0.1 (U7 A): what the window shows now.</summary>
+    void Show(UpdateScreen screen);
 }
 
 /// <summary>S6.83q (spec 5, 6; Q3-Q5, Q8, Q9 A): swaps the program folder for the new version, or back for the previous one, while
@@ -35,7 +37,11 @@ public static class Installer
     public static UpdateResult Run(UpdateRequest r, IUpdateHost host)
     {
         UpdateResult result;
-        try { result = r.Mode == UpdateRequest.InstallMode ? Install(r, host) : Rollback(r, host); }
+        bool install = r.Mode == UpdateRequest.InstallMode;
+        string? from = AppFolder.Version(r.App), to = install ? r.Version : AppFolder.PreviousVersion(r.App);
+        string last = r.Restart ? "step.restart" : "step.finish";
+        var steps = new ScreenSteps(r, host, from, to, install ? ["step.check", "step.wait", "step.backup", "step.swap", last] : ["step.wait", "step.back", last]);
+        try { result = install ? Install(r, host, steps) : Rollback(r, host, steps); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             result = new UpdateResult(UpdateResult.Failed, AppFolder.Version(r.App), r.Version, "update.install.problem.io", r.Auto);
@@ -43,13 +49,20 @@ public static class Installer
         try { result.Write(r.State); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         string? why = result.Reason is { } k ? r.Text("why." + k.Replace("update.install.problem.", "", StringComparison.Ordinal)) : null;
-        host.Finish(result.Kind switch
+        string said = result.Kind switch
         {
             UpdateResult.Installed => r.Text("done", result.Version ?? ""),
             UpdateResult.RolledBack => r.Text("back", result.Version ?? ""),
             UpdateResult.Cancelled => r.Text("cancelled"),
             _ => r.Text("failed", why ?? ""),
-        });
+        };
+        bool done = result.Kind is UpdateResult.Installed or UpdateResult.RolledBack;
+        // U7 A: a failure, when the program folder is the version it was before (every failed step puts back what was there): that
+        // it did not finish and the version you still have, then why (each said once)
+        string? now = AppFolder.Version(r.App);
+        bool kept = result.Kind == UpdateResult.Failed && now is not null && now == from;
+        steps.End(kept ? r.Text("kept", UpdateScreen.Shown(now)!) + (why is null ? "" : "\n" + why) : said, failed: !done);
+        host.Finish(said);
         // an automatic going back that did not happen does not start the version that did not start (it would go round and round)
         bool start = r.Restart && !(r.Auto && result.Kind != UpdateResult.RolledBack);
         if (start && File.Exists(Path.Combine(r.App, AppFolder.Exe))) host.Start(Path.Combine(AppFolder.Normal(r.App), AppFolder.Exe));
@@ -77,14 +90,16 @@ public static class Installer
         }
     }
 
-    private static UpdateResult Install(UpdateRequest r, IUpdateHost host)
+    private static UpdateResult Install(UpdateRequest r, IUpdateHost host, ScreenSteps steps)
     {
         string app = AppFolder.Normal(r.App), fresh = AppFolder.Beside(app, AppFolder.NewSuffix), previous = AppFolder.Previous(app);
         string? from = AppFolder.Version(app), kind = AppFolder.Kind(app);
         host.Status(r.Text("working"));
+        steps.At(0, r.Text("working"));
         if (kind is null || AppFolder.Listed(app) is null) return Fail(r, app, "update.install.problem.notpackaged");
         if (r.Version is null || r.Package is null || r.File is null || r.Sha256 is null) return Fail(r, app, "update.install.problem.package");
         if (from is not null && !Newer(r.Version, from)) return Fail(r, app, "update.install.problem.older");
+        steps.At(1);
         if (!Settle(r, host, app)) return new UpdateResult(UpdateResult.Cancelled, from, r.Version, null, false);
         // the file again, now: it may have been changed since it was downloaded
         if (!File.Exists(r.Package)) return Fail(r, app, "update.install.problem.package");
@@ -92,6 +107,7 @@ public static class Installer
         if (size != r.Size || sha != r.Sha256) return Fail(r, app, "update.install.problem.package");
         if (!UpdateSignature.Verify(r.PublicKey, r.Signature, r.Version, r.File, r.Size, r.Sha256, r.DataChange)) return Fail(r, app, "update.install.problem.signature");
         if (AppFolder.NotWritable(app) is { } readOnly) return Fail(r, app, readOnly);
+        steps.At(2);
         if (!Delete(fresh)) return Fail(r, app, "update.install.problem.io");
         if (PackageCheck.Extract(r.Package, fresh, r.Version) is { } problem)
         {
@@ -114,6 +130,7 @@ public static class Installer
             return Fail(r, app, "update.install.problem.busy");
         }
         host.Step("moved-old");
+        steps.At(3);
         if (!Rename(fresh, app))
         {
             Rename(previous, app);
@@ -138,18 +155,21 @@ public static class Installer
             return Fail(r, app, "update.install.problem.check");
         }
         if (kind == AppFolder.Setup) host.SetDisplayVersion(r.Version);
+        steps.At(4);
         UpdateHealth.Watch(r.State, r.Version);
         return new UpdateResult(UpdateResult.Installed, r.Version, from, null, false);
     }
 
-    private static UpdateResult Rollback(UpdateRequest r, IUpdateHost host)
+    private static UpdateResult Rollback(UpdateRequest r, IUpdateHost host, ScreenSteps steps)
     {
         string app = AppFolder.Normal(r.App), previous = AppFolder.Previous(app), swap = AppFolder.Beside(app, AppFolder.SwapSuffix);
         string? from = AppFolder.Version(app), to = AppFolder.PreviousVersion(app), kind = AppFolder.Kind(app);
         host.Status(r.Text("working"));
+        steps.At(0, r.Text("working"));
         if (kind is null || AppFolder.Listed(app) is null) return Fail(r, app, "update.install.problem.notpackaged");
         if (to is null) return Fail(r, app, "update.install.problem.noprevious");
         if (!Settle(r, host, app)) return new UpdateResult(UpdateResult.Cancelled, from, to, null, r.Auto);
+        steps.At(1);
         if (AppFolder.NotWritable(app) is { } readOnly) return Fail(r, app, readOnly);
         if (!Delete(swap)) return Fail(r, app, "update.install.problem.io");
         var carried = new Carried();
@@ -174,6 +194,7 @@ public static class Installer
         Hide(app, false);
         if (Rename(swap, previous)) Hide(previous, true);
         if (kind == AppFolder.Setup) host.SetDisplayVersion(to);
+        steps.At(2);
         UpdateHealth.Clear(r.State);
         return new UpdateResult(UpdateResult.RolledBack, to, from, null, r.Auto);
     }

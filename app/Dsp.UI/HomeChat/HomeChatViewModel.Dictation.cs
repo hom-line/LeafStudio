@@ -30,18 +30,23 @@ public sealed partial class HomeChatViewModel
     public string? Offered { get; private set; }
     public event Action? OfferedChanged;
 
-    public void Offer(string text)
+    public void Offer(string text) => Offer(text, readOnly: true);
+
+    /// <summary>S6.LH5 (G9 A): <paramref name="readOnly"/> false: the question keeps its tools (the failures of the turn card's tests).</summary>
+    public void Offer(string text, bool readOnly)
     {
-        Offered = text;
+        (Offered, _offerReadOnly) = (text, readOnly);
         OfferedChanged?.Invoke();
     }
+
+    private bool _offerReadOnly = true;
 
     /// <summary>The view took it. The next question sent goes without tools (spec T6 A: the AI only reads what it is given).</summary>
     internal string? TakeOffer(bool put = true)
     {
         string? text = Offered;
         Offered = null;
-        if (put && text is { Length: > 0 }) ReadOnlyNext = true;
+        if (put && text is { Length: > 0 } && _offerReadOnly) ReadOnlyNext = true;
         return text;
     }
 

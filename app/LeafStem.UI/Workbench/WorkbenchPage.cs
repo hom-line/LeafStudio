@@ -262,10 +262,13 @@ public sealed partial class WorkbenchPage : UserControl
     internal GitPane GitOf => _git;
     internal TestPane TestsOf => _testsPane;
 
+    private void OnPaneAsked(WorkbenchPane pane) => ShowPane(pane);
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         _vm.Changed += OnChanged;
+        _vm.PaneAsked += OnPaneAsked;          // S6.LH5
         _vm.PythonChanged += ShowTerminal;          // S6.76: 終端機 or Python
         _vm.PythonChanged += ShowPythonNote;
         ShowPythonNote();
@@ -291,6 +294,7 @@ public sealed partial class WorkbenchPage : UserControl
     {
         if (_vm is { Leaving: true, Asking: { } closing }) closing.Answer(closing.Choices.Count - 1);          // gone to another page: the window stays
         _vm.Changed -= OnChanged;
+        _vm.PaneAsked -= OnPaneAsked;
         _vm.PythonChanged -= ShowTerminal;
         _vm.PythonChanged -= ShowPythonNote;
         _pyClock?.Stop();

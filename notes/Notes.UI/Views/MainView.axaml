@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DuplexScanPDF.Notes.UI.ViewModels"
+             xmlns:core="using:DuplexScanPDF.Notes.Markdown"
              xmlns:c="using:DuplexScanPDF.Notes.UI.Controls"
              xmlns:v="using:DuplexScanPDF.Notes.UI.Views"
              xmlns:leaf="using:DuplexScanPDF.Shell.UI.Design"
@@ -166,6 +167,11 @@
 
         <!-- N4: relationship graph -->
         <v:GraphView x:Name="GraphView" Grid.Row="1" Grid.RowSpan="4" DataContext="{Binding Graph}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsGraphOpen}" />
+        <!-- LN3 (T1 A): 待辦, 表格 and 狀態看板 (a note opened from them shows on top) -->
+        <v:TasksView Grid.Row="1" Grid.RowSpan="4" DataContext="{Binding Tasks}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsTasksOpen}" />
+        <v:LeafbaseView Grid.Row="1" Grid.RowSpan="4" DataContext="{Binding Leafbase}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsLeafbaseOpen}" />
+        <!-- LN4 (H8～H10 A): 筆記健檢 (a note opened from it shows on top) -->
+        <v:DoctorView Grid.Row="1" Grid.RowSpan="4" DataContext="{Binding Doctor}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsDoctorOpen}" />
         <!-- N2: PDF -> new note -->
         <v:PdfImportView x:Name="ImportView" Grid.Row="0" Grid.RowSpan="5" DataContext="{Binding Import}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsImportOpen}" />
         <!-- S4.6e: 匯入與批量匯出 (the view is made when it opens) -->
@@ -177,5 +183,35 @@
         <v:NoteDetailView Grid.Row="0" Grid.RowSpan="5" DataContext="{Binding Detail}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsDetailOpen}" />
         <!-- S6.83l (K11 A): a new note, over whatever is open -->
         <v:DraftNoteView x:Name="DraftView" Grid.Row="0" Grid.RowSpan="5" DataContext="{Binding Draft}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsDraftOpen}" />
+        <!-- LN2 (E9 A): 插入範本 / 用範本新增 -->
+        <Border Grid.Row="0" Grid.RowSpan="5" IsVisible="{Binding IsTemplatesOpen}" Background="#66000000">
+          <Border x:Name="TemplatesDialog" DataContext="{Binding Templates}" x:DataType="vm:MdTemplatePickerViewModel" Background="{DynamicResource NcCard}"
+                  BorderBrush="{DynamicResource NcBorder}" BorderThickness="1" CornerRadius="16" Padding="16" MaxWidth="520" MinWidth="360" Margin="16"
+                  HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{Binding Heading}" FontSize="{DynamicResource LeafFont18}" FontWeight="SemiBold" />
+              <TextBlock Classes="muted" Text="{Binding FolderText}" TextWrapping="Wrap" />
+              <TextBox x:Name="TemplateNewTitle" Text="{Binding NewTitle}" IsVisible="{Binding MakesNewNote}" MaxLength="120" />
+              <TextBlock Classes="muted" Text="{Binding T[md.templates.none]}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" />
+              <ScrollViewer MaxHeight="280">
+                <ItemsControl x:Name="TemplateList" ItemsSource="{Binding Items}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="core:MdTemplate">
+                      <Button Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" Content="{Binding Name}"
+                              Command="{Binding #TemplatesDialog.((vm:MdTemplatePickerViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+              <TextBlock x:Name="TemplateMessage" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" Foreground="{DynamicResource NcAccent}" />
+              <WrapPanel>
+                <Button x:Name="TemplateStarters" Content="{Binding T[md.templates.starters]}" Command="{Binding StartersCommand}" Margin="0,0,6,6" />
+                <Button x:Name="TemplateClose" Content="{Binding T[detail.cancel]}" Command="{Binding CloseCommand}" Margin="0,0,6,6" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </Border>
+        <!-- LN4 (H11, H12 A): 備份成 ZIP, over whatever is open -->
+        <v:BackupDialog Grid.Row="0" Grid.RowSpan="5" DataContext="{Binding Backup}" IsVisible="{Binding #Root.((vm:AllNotesViewModel)DataContext).IsBackupOpen}" />
   </Grid>
 </UserControl>

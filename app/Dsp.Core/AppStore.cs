@@ -186,7 +186,26 @@ public static class AppStore
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             string tmp = path + ".tmp";
             File.WriteAllText(tmp, data.ToJsonString(WriteOptions), new UTF8Encoding(false));
-            File.Move(tmp, path, overwrite: true);
+            Replace(tmp, path);
+        }
+    }
+
+    /// <summary>The waits between tries of <see cref="Replace"/> (ms); about 0.3 s in all. Tests may change them.</summary>
+    internal static int[] ReplaceWaits = [10, 20, 30, 40, 50, 60, 70];
+
+    /// <summary>Account-menu T129 fix (user: 「修存檔」, 2026-12-29): moves <paramref name="tmp"/> over <paramref name="path"/>.
+    /// Windows refuses to replace a file another program is reading at that moment (an anti-virus, a backup, or a
+    /// test reading the settings), so a refused replace waits a little and tries again; the last refusal is thrown.</summary>
+    internal static void Replace(string tmp, string path)
+    {
+        var waits = ReplaceWaits;
+        for (int i = 0; ; i++)
+        {
+            try { File.Move(tmp, path, overwrite: true); return; }
+            catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && i < waits.Length && File.Exists(tmp))
+            {
+                Thread.Sleep(waits[i]);
+            }
         }
     }
 

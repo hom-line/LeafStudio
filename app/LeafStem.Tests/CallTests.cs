@@ -53,6 +53,10 @@ internal static class CallTests
         "ShadowPatchSandboxService.VerifyPatchInSandboxAsync: Directory.CreateDirectory",
         "WorkspaceManagerService..ctor: Directory.CreateDirectory",
         "WorkspaceManagerService.MakeDirectory: Directory.CreateDirectory",
+        // S6.LH5/LH7 (user 2026-12-28 「加進清單」): 還原這一回合 — a new file to the folder's _to_delete (never deleted), a deleted one back
+        "WorkbenchViewModel.<UndoChatChange: Directory.CreateDirectory",
+        "WorkbenchViewModel.<UndoChatChange: File.Move",
+        "WorkbenchViewModel.<UndoCommandChange: Directory.CreateDirectory",
         // these only read (FileAccess.Read)
         "BinaryHexStreamReader.ComputeFullSha256Async: FileStream..ctor",
         "BinaryHexStreamReader.InspectSignature: FileStream..ctor",

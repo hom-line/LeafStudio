@@ -60,25 +60,6 @@ public sealed partial class HomeChatView
             })));
     }
 
-    /// <summary>設定 → 一般: 允許執行命令和 MCP 伺服器 (off at first).</summary>
-    private Control CommandsRow()
-    {
-        var on = new CheckBox { Name = Names.SetCommands, Content = _t("chat.cmd.allow"), IsChecked = _vm.Commands.Allowed };
-        AutomationProperties.SetName(on, _t("chat.cmd.allow"));
-        // S6.72: the 工作台 can turn it on too (允許執行程式): the box follows
-        void Follow(bool _) { if (on.IsChecked != _vm.Commands.Allowed) on.IsChecked = _vm.Commands.Allowed; }
-        on.AttachedToVisualTree += (_, _) => { _vm.Changed -= Follow; _vm.Changed += Follow; Follow(false); };
-        on.DetachedFromVisualTree += (_, _) => _vm.Changed -= Follow;
-        on.IsCheckedChanged += (_, _) => Run(async () =>
-        {
-            if (on.IsChecked == _vm.Commands.Allowed) return;          // it followed; nothing was chosen
-            if (!await _vm.AllowCommands(on.IsChecked == true)) Say("settings.chat.savefailed");
-            ShowCounts();
-            if (_cli.IsVisible) DrawCli();
-        });
-        return Field(_t("chat.cmd.title"), Stack(6, on, ChatLook.Text(_t("chat.cmd.about"), LeafMetrics.Small, "Muted", wrap: true)));
-    }
-
     // ---------------------------------------------------------------- the CLI panel (W7, W8 A)
 
     private readonly Border _cli;

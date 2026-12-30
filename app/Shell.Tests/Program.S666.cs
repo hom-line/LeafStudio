@@ -229,7 +229,8 @@ internal static partial class Program
                 ("Esc", () => Key(Named<TextBox>(view, HN.Input), Avalonia.Input.Key.Escape)),
                 ("新對話", hc.New),
                 ("another page", () => { vm.Navigate(ShellViewModel.SettingsKey); Pump(() => hc.Talk == ChatTalk.Off); vm.Navigate(ShellViewModel.Home); Pump(() => S621Has(view, HN.Bar)); }),
-                ("設定", () => { S644Home(view).ShowSettings("general"); S644Home(view).CloseOverlay(); }),
+                // ACCOUNT_MENU segment 2 (B7 A): Leaf Chat's 設定 is the 設定 page now
+                ("設定", () => { S644Home(view).ShowSettings("general"); Pump(() => hc.Talk == ChatTalk.Off); Am2Back(view, vm); Pump(() => S621Has(view, HN.Bar)); }),
                 ("Ctrl+K", () => { vm.Search.Open(); Pump(() => vm.Search.IsOpen); vm.Search.Close(); }),
                 ("the language", () => { vm.SetLanguage(ShellText.En); Pump(() => hc.Talk == ChatTalk.Off); vm.SetLanguage(ShellText.Zh); Pump(() => S621Has(view, HN.Bar)); }),
             };

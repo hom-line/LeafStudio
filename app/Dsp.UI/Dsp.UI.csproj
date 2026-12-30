@@ -27,6 +27,8 @@
     <ProjectReference Include="..\..\notes\Notes.UI\Notes.UI.csproj" />
     <!-- S5.1d (D1 A): the background-removal worker exe is copied next to every app that uses the Restore page. -->
     <ProjectReference Include="..\Dsp.BgWorker\Dsp.BgWorker.csproj" />
+    <!-- VW0b (W10 A): the 縮圖幫手 (Leaf Studio Thumbs.exe), copied next to Leaf Studio.exe the same way. -->
+    <ProjectReference Include="..\Leaf.Thumbs\Leaf.Thumbs.csproj" />
     <!-- S6.83q (Q3 A): LeafUpdate.exe, copied next to Leaf Studio.exe; Leaf copies it out of the program folder before it runs. -->
     <ProjectReference Include="..\LeafUpdate\LeafUpdate.csproj" />
     <ProjectReference Include="..\Leaf.Workspace\Leaf.Workspace.csproj" />

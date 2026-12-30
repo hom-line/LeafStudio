@@ -23,9 +23,9 @@ internal static partial class Program
     /// (writable when asked, through the page's own confirmation).</summary>
     private static (Window Window, ShellViewModel Vm, ProjectsPage Page, ProjectsViewModel Pvm, S69Seed Seed, ProjectInfo P) S610Open(
         string leaf, string folder, bool writable, Action<string>? openInSystem = null,
-        UI.Explorer.IRecycleBin? bin = null, string? shellData = null)
+        UI.Explorer.IRecycleBin? bin = null, string? shellData = null, string? previewData = null)
     {
-        var (window, vm, view) = OpenS69(leaf, openInSystem, bin: bin, shellData: shellData);
+        var (window, vm, view) = OpenS69(leaf, openInSystem, bin: bin, shellData: shellData, previewData: previewData);
         var (page, pvm) = ShowProjects(vm, view);
         var seed = new S69Seed(leaf);
         var p = S69Project(page, pvm, seed);

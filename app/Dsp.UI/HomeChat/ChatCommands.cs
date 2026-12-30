@@ -158,11 +158,18 @@ public sealed record CommandRequest(string Shell, string Command, string Folder)
 /// <summary>How a command ended: its exit code (null: it did not end by itself), why it was stopped (a text key or ""), its output.</summary>
 public sealed record CommandResult(int? ExitCode, string Stopped, string Output);
 
+/// <summary>S6.LH7: a command the model wrote: its time (X8 A; null: <see cref="ProcessCommandRunner.Time"/>) and whether the environment's
+/// key-like variables are left out (X10 A).</summary>
+public sealed record CommandLimits(TimeSpan? Time, bool Clean);
+
 /// <summary>S6.49: what runs a command (Leaf Studio: <see cref="ProcessCommandRunner"/>; tests: their own, nothing is run).</summary>
 public interface ICommandRunner
 {
     /// <param name="output">Each piece of output as it comes (any thread).</param>
     Task<CommandResult> Run(CommandRequest request, Action<string> output, CancellationToken cancel);
+
+    /// <summary>S6.LH7: with its limits (a runner that has none runs it as above).</summary>
+    Task<CommandResult> Run(CommandRequest request, CommandLimits limits, Action<string> output, CancellationToken cancel) => Run(request, output, cancel);
 }
 
 /// <summary>S6.49 (spec 3.3): runs a command with this Windows user's rights (never raised): Windows' own powershell.exe or cmd.exe by their
@@ -172,7 +179,9 @@ public sealed class ProcessCommandRunner : ICommandRunner
     public static TimeSpan Time { get; internal set; } = TimeSpan.FromMinutes(10);
     public const int MaxOutput = 1 << 20;
 
-    public async Task<CommandResult> Run(CommandRequest request, Action<string> output, CancellationToken cancel)
+    public Task<CommandResult> Run(CommandRequest request, Action<string> output, CancellationToken cancel) => Run(request, new CommandLimits(null, false), output, cancel);
+
+    public async Task<CommandResult> Run(CommandRequest request, CommandLimits limits, Action<string> output, CancellationToken cancel)
     {
         if (!OperatingSystem.IsWindows()) return new CommandResult(null, "chat.cli.windows", "");
         if (ChatCommands.CheckFolder(request.Folder) is { } bad) return new CommandResult(null, bad, "");
@@ -190,13 +199,16 @@ public sealed class ProcessCommandRunner : ICommandRunner
         }
         info.UseShellExecute = false;
         info.CreateNoWindow = true;
+        // S6.LH7 (X10 A): what looks like a key is not given to it
+        if (limits.Clean)
+            foreach (string name in info.Environment.Keys.Where(ChatShellPolicy.SecretName).ToList()) info.Environment.Remove(name);
         info.WorkingDirectory = request.Folder;
         info.RedirectStandardInput = info.RedirectStandardOutput = info.RedirectStandardError = true;
         info.StandardOutputEncoding = info.StandardErrorEncoding = new UTF8Encoding(false);
         var all = new StringBuilder();
         string stopped = "";
         using var time = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        time.CancelAfter(Time);
+        time.CancelAfter(limits.Time ?? Time);
         // agy649 #4: 停止 (or the switch off) before it started: nothing starts
         if (cancel.IsCancellationRequested) return new CommandResult(null, "chat.cli.stopped", "");
         // S6.77 (Q1 A #4): started held still and in its job before it runs (agy649 #3: what it starts ends with Leaf Studio,

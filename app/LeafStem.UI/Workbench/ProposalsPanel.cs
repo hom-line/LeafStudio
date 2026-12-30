@@ -102,7 +102,18 @@ internal sealed class ProposalsPanel : Border
         }
         Guid? was = Chosen?.Id;
         var now = _vm.Proposals;
-        if (_list.Items.OfType<ListBoxItem>().Select(i => ((AiProposal)i.Tag!).Id).SequenceEqual(now.Select(p => p.Id))) return;
+        // S6.LH5 (G5 A): Leaf Chat's turn card asked for one of them
+        if (_vm.WantedProposal is { } wanted)
+        {
+            _vm.WantedProposal = null;
+            was = wanted;
+        }
+        if (_list.Items.OfType<ListBoxItem>().Select(i => ((AiProposal)i.Tag!).Id).SequenceEqual(now.Select(p => p.Id)))
+        {
+            int there = now.ToList().FindIndex(p => p.Id == was);
+            if (there >= 0 && _list.SelectedIndex != there) _list.SelectedIndex = there;
+            return;
+        }
         _list.Items.Clear();
         foreach (var p in now)
         {

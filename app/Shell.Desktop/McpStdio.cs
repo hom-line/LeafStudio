@@ -106,9 +106,7 @@ internal sealed class McpServer(string name, ITokenStore keys, string pipe)
                         ["protocolVersion"] = Str((m["params"] as JsonObject)?["protocolVersion"]) is { } asked && McpStdio.Versions.Contains(asked) ? asked : McpStdio.Version,
                         ["capabilities"] = new JsonObject { ["tools"] = new JsonObject { ["listChanged"] = false } },
                         ["serverInfo"] = new JsonObject { ["name"] = "leaf-studio", ["version"] = typeof(McpServer).Assembly.GetName().Version?.ToString(3) ?? "0" },
-                        ["instructions"] = "Leaf Studio gives access to what the person allowed this program: folders to read (leaf_scope) and Leaf projects (leaf_projects). "
-                            + "In a project the person let you edit you may only propose: a draft, a change to a note or an artifact waits until the person decides; nothing is ever changed, deleted or moved by you. "
-                            + "If its AI access is off and the person wants you to use it, call leaf_request_access: it only asks the person, who must press 允許 (Allow) in Leaf Studio's window.",
+                        ["instructions"] = AiLinkContract.Rules,          // V1.0.0 (R1 A): the whole rules, as leaf_rules gives them
                     }),
                     "ping" => Result(id, []),
                     "tools/list" => Result(id, new JsonObject
@@ -138,6 +136,7 @@ internal sealed class McpServer(string name, ITokenStore keys, string pipe)
         string tool = Str(p?["name"]) ?? "";
         if (!AiLinkContract.Tools.Any(t => t.Name == tool)) return Error(id, -32602, "unknown tool: " + tool);
         var args = p?["arguments"] as JsonObject ?? [];
+        if (tool == AiLinkContract.RulesTool) return Text(id, AiLinkContract.Rules, false);          // V1.0.0 (R1 A): needs no access, reads nothing
         if (_pairing is { IsCompleted: false }) return Text(id, Waiting(), true);
         if (Interlocked.Exchange(ref _outcome, null) is { } outcome) return Text(id, outcome, true);          // said once; the next call asks again
         if (!_paired || _link is not { Connected: true })

@@ -27,8 +27,29 @@ public sealed class DraftNoteViewModel : NotesViewModelBase
         Body = new EditPageViewModel(1, "", "", Suggest, _ => { }) { Language = Language };
         Body.Changed += BodyChanged;
         BackCommand = new RelayCommand(() => _ = _owner.LeaveDraftAsync());
-        HandwriteCommand = new RelayCommand(() => _ = _owner.DraftToInkAsync(), () => !_saving);
+        HandwriteCommand = new RelayCommand(() => _ = _owner.DraftToInkAsync(), () => !_saving && !_markdown);
+        _markdown = owner.DraftKindIsMarkdown();
+        KindNoteCommand = new RelayCommand(() => IsMarkdown = false);
+        KindMarkdownCommand = new RelayCommand(() => IsMarkdown = true);
     }
+
+    private bool _markdown;
+    /// <summary>LN2 (E10 A): the new note is a Markdown file (.md) instead of a 手寫筆記 (.tnote); the choice is remembered.</summary>
+    public bool IsMarkdown
+    {
+        get => _markdown;
+        set
+        {
+            if (_markdown == value || Saved is not null) return;
+            _markdown = value;
+            _owner.RememberDraftKind(value);
+            Raise(nameof(IsMarkdown)); Raise(nameof(IsNoteKind));
+            HandwriteCommand.NotifyCanExecuteChanged();
+        }
+    }
+    public bool IsNoteKind => !_markdown;
+    public RelayCommand KindNoteCommand { get; }
+    public RelayCommand KindMarkdownCommand { get; }
 
     /// <summary>The page's text, with the same [[ completion and code boxes as editing a note.</summary>
     public EditPageViewModel Body { get; }
@@ -116,7 +137,8 @@ public sealed class DraftNoteViewModel : NotesViewModelBase
         try
         {
             string folder = Folder, title = TitleToSave(), text = Body.Text;
-            var made = await Task.Run(() => NewNote.Create(folder, title, text));
+            bool md = _markdown;
+            var made = await Task.Run(() => md ? Markdown.MdNoteFiles.Create(folder, Markdown.MdNoteFiles.FileTitle(title), text) : NewNote.Create(folder, title, text));
             if (!made.Ok)
             {
                 Problem = Tx("draft.failed", TxMessage(made.Text, made.Message));
@@ -165,9 +187,24 @@ public sealed partial class AllNotesViewModel
     public DraftNoteViewModel? Draft
     {
         get => _draft;
-        private set { if (Set(ref _draft, value)) { Raise(nameof(IsDraftOpen)); Raise(nameof(IsGridOpen)); } }
+        private set { if (Set(ref _draft, value)) { Raise(nameof(IsDraftOpen)); Raise(nameof(IsGridOpen)); RaiseKnowledgeFlags(); } }
     }
     public bool IsDraftOpen => _draft is not null;
+
+    private string DraftKindFile => Path.Combine(_env.DataDirectory, "draft_kind.txt");
+
+    /// <summary>LN2 (E10 A): the kind the last new note was (a small file in the notes centre's own folder).</summary>
+    internal bool DraftKindIsMarkdown()
+    {
+        try { return File.Exists(DraftKindFile) && File.ReadAllText(DraftKindFile).Trim() == "md"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    internal void RememberDraftKind(bool markdown)
+    {
+        try { Directory.CreateDirectory(_env.DataDirectory); File.WriteAllText(DraftKindFile, markdown ? "md" : "tnote"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DuplexScanPDF.Dsp.Diagnostics.Record(ex); }
+    }
 
     /// <summary>The floating 新筆記 and Ctrl+Shift+M: opens a blank note (the one open already, if there is one).</summary>
     public DraftNoteViewModel StartDraft()
@@ -187,7 +224,7 @@ public sealed partial class AllNotesViewModel
         if (d.Saved is { } made)
         {
             await RescanAsync();
-            if (open && _entries.FirstOrDefault(e => e.IsVerifiedNote && e.DocumentId == made.DocumentId) is { } entry) OpenEntry(entry);
+            if (open && _entries.FirstOrDefault(e => e.IsLinkedNote && e.DocumentId == made.DocumentId) is { } entry) OpenEntry(entry);
             RaiseNoteCreated(made);
         }
         return true;
@@ -199,7 +236,7 @@ public sealed partial class AllNotesViewModel
         if (_draft is not { } d || !await d.SaveAsync(evenEmpty: true)) return;
         if (_draft == d) Draft = null;
         await RescanAsync();
-        if (d.Saved is { } made && _entries.FirstOrDefault(e => e.IsVerifiedNote && e.DocumentId == made.DocumentId) is { } entry)
+        if (d.Saved is { } made && _entries.FirstOrDefault(e => e.IsLinkedNote && e.DocumentId == made.DocumentId) is { } entry)
         {
             OpenEntry(entry);
             RaiseNoteCreated(made);

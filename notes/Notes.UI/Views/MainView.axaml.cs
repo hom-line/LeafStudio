@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using DuplexScanPDF.Notes.UI.ViewModels;
 using DuplexScanPDF.Shell.UI.Design;
 
@@ -19,7 +20,7 @@ public partial class MainView : UserControl
 
     private AllNotesViewModel? _subscribed;
     private ActionRail? _rail;
-    private RadioButton? _all, _graph, _boards;
+    private RadioButton? _all, _graph, _boards, _tasksPill, _tablePill;
     private bool _syncingViews;
     internal Action? RailChoicesChanged { get; set; }
     internal Action? RebuildRootRows { get; set; }
@@ -40,11 +41,25 @@ public partial class MainView : UserControl
                 e.Handled = true;
                 notes.StartDraft();
             }
+            else if (DataContext is AllNotesViewModel n && OnMdKey(n, e)) e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, (_, e) =>
         {
             if (e.GetCurrentPoint(this).Properties.IsXButton1Pressed && TryInnerBack()) e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>LN2: Alt+D 今日筆記, Alt+T 範本 (E8, E9 A); on a Markdown note Ctrl+E 源碼／閱讀 and Ctrl+S 儲存 (E2, E3 A).</summary>
+    internal static bool OnMdKey(AllNotesViewModel n, KeyEventArgs e)
+    {
+        if (n.Draft is not null || n.IsTemplatesOpen && e.Key != Key.Escape) return false;
+        if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.D) { n.DailyCommand.Execute(null); return true; }
+        if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.T) { n.NewFromTemplateCommand.Execute(null); return true; }
+        if (e.Key == Key.Escape && n.IsTemplatesOpen) { n.CloseTemplates(); return true; }
+        if (n.Detail is not { IsMarkdown: true } d || d.IsWindowCopy) return false;
+        if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.E) { d.ToggleMdMode(); return true; }
+        if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S && d.IsEditing) { d.SaveCommand.Execute(null); return true; }
+        return false;
     }
 
     /// <summary>S6.83j J9 A: back from a note opened in the graph to the graph; false when there is no such step.</summary>
@@ -56,7 +71,7 @@ public partial class MainView : UserControl
         if (DataContext is not AllNotesViewModel vm) return;
         vm.Language = NotesScreenLeaf.Lang(Prefs);
         FontFamily = new Avalonia.Media.FontFamily(DuplexScanPDF.Shell.UI.Design.UiFonts.For(vm.Language));   // S6.58
-        if (_rail is null) BuildLeaf(vm);
+        if (_rail is null) { BuildLeaf(vm); vm.OpenRememberedPage(); }          // LN3 (T11 A): the page left open last time
         NotesScreenLeaf.Relabel(this, vm.Language);
         // S6.58 (agy #6): the language changed while the notes centre was not shown (e.g. on the settings page)
         if (_shownLanguage is not null && _shownLanguage != vm.Language) LanguageChanged?.Invoke(vm.Language);
@@ -126,6 +141,28 @@ public partial class MainView : UserControl
             "ImportPdfCommand", tipKey: "notes.import.tip");
         NotesScreenLeaf.Add(ImportPdfHost, LeafButtonKind.Secondary, ExchangeNames.Open, "notes.xchg", "format", Prefs,
             "OpenExchangeCommand", tipKey: "notes.xchg.tip");
+        // LN2 (E8, E9 A): 今日筆記 (Alt+D) and a new Markdown note from a template (Alt+T)
+        NotesScreenLeaf.Add(ImportPdfHost, LeafButtonKind.Icon, NotesNames.Daily, "md.daily", "doc-note", Prefs,
+            "DailyCommand", tipKey: "md.daily.tip");
+        NotesScreenLeaf.Add(ImportPdfHost, LeafButtonKind.Icon, NotesNames.NewFromTemplate, "md.templates.new", "add-file", Prefs,
+            "NewFromTemplateCommand", tipKey: "md.templates.new.tip");
+        // LN4 (H13 A): 工具 → 筆記健檢…, 備份成 ZIP…
+        var tools = NotesScreenLeaf.Add(ImportPdfHost, LeafButtonKind.Secondary, ToolsNames.Menu, "notes.tools", "settings", Prefs, tipKey: "notes.tools.tip");          // not "more": the header has no 更多 button (T89)
+        MenuItem ToolItem(string name, string key, System.Windows.Input.ICommand command)
+        {
+            var item = new MenuItem { Name = name, Command = command };
+            item.Bind(MenuItem.HeaderProperty, new Avalonia.Data.Binding("T[" + key + "]") { Source = vm });
+            item.Bind(Avalonia.Automation.AutomationProperties.NameProperty, new Avalonia.Data.Binding("T[" + key + "]") { Source = vm });
+            return item;
+        }
+        var toolsMenu = new MenuFlyout { Items = { ToolItem(ToolsNames.MenuDoctor, "notes.tools.doctor", vm.OpenDoctorCommand), ToolItem(ToolsNames.MenuBackup, "notes.tools.backup", vm.OpenBackupCommand) } };
+        // the open list itself is named too (a screen reader says 工具; T190)
+        toolsMenu.Opened += (_, _) =>
+        {
+            if (toolsMenu.Items.OfType<MenuItem>().FirstOrDefault()?.GetVisualAncestors().OfType<MenuFlyoutPresenter>().FirstOrDefault() is { } presenter)
+                Avalonia.Automation.AutomationProperties.SetName(presenter, vm.T["notes.tools"]);
+        };
+        tools.Flyout = toolsMenu;
 
         var search = NotesScreenLeaf.Add(SearchToggleHost, LeafButtonKind.Icon, NotesNames.SearchToggle, "notes.search", "search", Prefs);
         search.Click += (_, _) =>
@@ -141,12 +178,14 @@ public partial class MainView : UserControl
             if (_syncingViews || _all.IsChecked != true) return;
             vm.Graph?.BackCommand.Execute(null);
             vm.Boards?.BackCommand.Execute(null);
+            vm.CloseKnowledge();          // LN3 (and LN4's 筆記健檢)
             SyncViewPills(vm);
         };
         _graph.IsCheckedChanged += (_, _) =>
         {
             if (_syncingViews || _graph.IsChecked != true) return;
             vm.Boards?.BackCommand.Execute(null);
+            vm.CloseDoctor();
             if (!vm.IsGraphOpen) vm.OpenGraphCommand.Execute(null);
             SyncViewPills(vm);
         };
@@ -154,10 +193,26 @@ public partial class MainView : UserControl
         {
             if (_syncingViews || _boards.IsChecked != true) return;
             vm.Graph?.BackCommand.Execute(null);
+            vm.CloseDoctor();
             if (!vm.IsBoardsOpen) vm.OpenBoardsCommand.Execute(null);
             SyncViewPills(vm);
         };
-        var views = LeafSegments.Group(_all, _graph, _boards);
+        // LN3 (T1 A): 待辦 and 表格 (表格 holds 狀態看板 too)
+        _tasksPill = ViewChoice(KnowledgeNames.ViewTasks, "notes.view.tasks");
+        _tablePill = ViewChoice(KnowledgeNames.ViewTable, "notes.view.table");
+        _tasksPill.IsCheckedChanged += (_, _) =>
+        {
+            if (_syncingViews || _tasksPill.IsChecked != true) return;
+            vm.Leave(() => { vm.Graph?.BackCommand.Execute(null); vm.Boards?.BackCommand.Execute(null); if (!vm.IsTasksOpen) vm.OpenTasks(); });
+            SyncViewPills(vm);
+        };
+        _tablePill.IsCheckedChanged += (_, _) =>
+        {
+            if (_syncingViews || _tablePill.IsChecked != true) return;
+            vm.Leave(() => { vm.Graph?.BackCommand.Execute(null); vm.Boards?.BackCommand.Execute(null); if (!vm.IsLeafbaseOpen) vm.OpenLeafbase(); });
+            SyncViewPills(vm);
+        };
+        var views = LeafSegments.Group(_all, _graph, _boards, _tasksPill, _tablePill);
         views.Name = NotesNames.ViewPills;
         ViewPillsHost.Children.Add(views);
 
@@ -172,11 +227,13 @@ public partial class MainView : UserControl
 
     private void SyncViewPills(AllNotesViewModel vm)
     {
-        if (_all is null || _graph is null || _boards is null) return;
+        if (_all is null || _graph is null || _boards is null || _tasksPill is null || _tablePill is null) return;
         _syncingViews = true;
-        _all.IsChecked = !vm.IsGraphOpen && !vm.IsBoardsOpen;
+        _all.IsChecked = !vm.IsGraphOpen && !vm.IsBoardsOpen && !vm.IsTasksOpen && !vm.IsLeafbaseOpen && !vm.IsDoctorOpen;
         _graph.IsChecked = vm.IsGraphOpen;
         _boards.IsChecked = vm.IsBoardsOpen;
+        _tasksPill.IsChecked = vm.IsTasksOpen;
+        _tablePill.IsChecked = vm.IsLeafbaseOpen;
         _syncingViews = false;
     }
 
@@ -186,7 +243,9 @@ public partial class MainView : UserControl
         if (e.PropertyName is nameof(AllNotesViewModel.IsListMode) or nameof(AllNotesViewModel.SortText))
             RailChoicesChanged?.Invoke();
         if (e.PropertyName is nameof(AllNotesViewModel.IsGridOpen) or nameof(AllNotesViewModel.IsGraphOpen)
-            or nameof(AllNotesViewModel.IsBoardsOpen)) SyncViewPills(vm);
+            or nameof(AllNotesViewModel.IsBoardsOpen) or nameof(AllNotesViewModel.IsTasksOpen) or nameof(AllNotesViewModel.IsLeafbaseOpen)
+            or nameof(AllNotesViewModel.IsDoctorOpen)) SyncViewPills(vm);
+        if (e.PropertyName == nameof(AllNotesViewModel.IsBackupOpen) && vm.Backup is { } backup) backup.PickTarget = PickZipAsync;
         if (e.PropertyName == nameof(AllNotesViewModel.IsExchangeOpen))
         {
             ExchangeHost.Children.Clear();
@@ -223,6 +282,22 @@ public partial class MainView : UserControl
         if (RootMessage is null) return;
         RootMessage.Text = problem ?? "";
         RootMessage.IsVisible = problem is not null;
+    }
+
+    /// <summary>LN4: where the ZIP goes (tests set <see cref="PickZip"/>).</summary>
+    public Func<string, Task<string?>>? PickZip { get; set; }
+
+    private async Task<string?> PickZipAsync(string suggested)
+    {
+        if (PickZip is { } pick) return await pick(suggested);
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { CanSave: true } sp) return null;
+        var file = await sp.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = NotesText.Get(NotesScreenLeaf.Lang(Prefs), "backup.picker"), SuggestedFileName = suggested, DefaultExtension = "zip",
+            ShowOverwritePrompt = false,
+            FileTypeChoices = [new FilePickerFileType("ZIP") { Patterns = ["*.zip"] }],
+        });
+        return file?.TryGetLocalPath();
     }
 
     private async Task<string?> SystemPickFolder()

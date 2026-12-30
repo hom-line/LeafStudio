@@ -417,11 +417,14 @@ internal static partial class Program
             Measurements["t68_first_round_max_slice_s"] = Math.Round(_maxUiSlice, 3);
             _maxUiSlice = 0;
             double worstSwitch = 0, worstTheme = 0;
+            string worstKey = "";
             foreach (var item in vm.Nav)
             {
                 var sw = Stopwatch.StartNew();
                 vm.Navigate(item.Key);
-                worstSwitch = Math.Max(worstSwitch, sw.Elapsed.TotalSeconds);
+                double took = sw.Elapsed.TotalSeconds;
+                if (took > worstSwitch) (worstSwitch, worstKey) = (took, item.Key);
+                if (item.Key == ShellViewModel.SettingsKey) Measurements["t68_switch_settings_s"] = Math.Round(took, 3);          // ACCOUNT_MENU segment 2: what 設定 takes
                 Pump(() => view.NavChips.All(c => !c.TimerRunning), 5);
             }
             foreach (string theme in new[] { ShellSettings.ThemeDark, ShellSettings.ThemeLight, ShellSettings.ThemeDark })
@@ -437,7 +440,8 @@ internal static partial class Program
             Measurements["t68_switch_s"] = Math.Round(worstSwitch, 3);
             Measurements["t68_theme_s"] = Math.Round(worstTheme, 3);
             Measurements["t68_max_slice_s"] = Math.Round(_maxUiSlice, 3);
-            True(worstSwitch < 0.1, $"page switch {worstSwitch:0.000}s < 0.1 s");
+            Measurements["t68_switch_slowest"] = worstKey;
+            True(worstSwitch < 0.1, $"page switch {worstSwitch:0.000}s < 0.1 s ({worstKey})");
             True(worstTheme < 0.1, $"appearance switch {worstTheme:0.000}s < 0.1 s");
             True(_maxUiSlice < 0.1, $"longest UI slice {_maxUiSlice:0.000}s < 0.1 s");
         }

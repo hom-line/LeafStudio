@@ -115,8 +115,16 @@ public sealed partial class ExplorerOps
     internal Func<string, string, bool> SameDrive { get; init; } = (a, b) =>
         string.Equals(Path.GetPathRoot(a), Path.GetPathRoot(b), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>S6.28 (P4 A): the project's record of a change: (action, path, target, result, SHA-256). Also 略過.</summary>
-    internal Action<string, string, string?, string, string?>? ProjectRecord { get; init; }
+    /// <summary>S6.28 (P4 A): the project's record of a change: (action, path, target, result, SHA-256, what 復原 turned back).
+    /// Also 略過. VW0a (W8 A): 刪除 too.</summary>
+    internal Action<string, string, string?, string, string?, string?>? ProjectRecord { get; init; }
+
+    /// <summary>VW0a (W8 A): these changes turn an earlier one back (復原, 取消復原): the project's record says restore, and
+    /// what was done ("rename", "move", "delete"). operations.jsonl keeps what was done, as before.</summary>
+    public bool Restoring { get; set; }
+
+    /// <summary>VW0a (W7 A): where the change was made: "explorer" or "canvas" (<see cref="LeafFileChanges"/>).</summary>
+    public string By { get; init; } = LeafFileChanges.ByExplorer;
 
     /// <summary>Called with a finished copy before it is compared (tests spoil it there).</summary>
     internal Action<string>? Copied { get; init; }
@@ -470,6 +478,7 @@ public sealed partial class ExplorerOps
             ["result"] = result,
         };
         if (r.LinksSkipped > 0) line["links_skipped"] = r.LinksSkipped;
+        if (By != LeafFileChanges.ByExplorer) line["by"] = By;          // VW0a (W7 A): the 檔案總管's lines stay as they were
         try
         {
             lock (LogGate)
@@ -485,9 +494,9 @@ public sealed partial class ExplorerOps
             catch (Exception e) when (e is IOException or InvalidOperationException) { }
         }
         // S6.28 (P4 A): 略過 is in the project's record too
-        if (op != "delete" && (r.Outcome is "done" or "failed" || r.Outcome == "skipped" && r.Code == ExplorerCodes.FileExists))
+        if (r.Outcome is "done" or "failed" || r.Outcome == "skipped" && r.Code == ExplorerCodes.FileExists)
         {
-            try { ProjectRecord?.Invoke(op, r.Source, r.Target, result, r.Sha256); }
+            try { ProjectRecord?.Invoke(Restoring ? "restore" : op, r.Source, r.Target, result, r.Sha256, Restoring ? op : null); }
             catch (Exception e) when (e is IOException or InvalidOperationException) { }
         }
         return r;

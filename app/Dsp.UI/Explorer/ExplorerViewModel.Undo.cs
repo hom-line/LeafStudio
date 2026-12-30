@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia.Threading;
 
 namespace DuplexScanPDF.Shell.UI.Explorer;
 
@@ -12,8 +13,17 @@ public sealed record ExplorerUndo(string Kind, IReadOnlyList<ExplorerUndoItem> I
 
 public sealed partial class ExplorerViewModel
 {
-    /// <summary>The change 復原 (Ctrl+Z) turns back (null: none).</summary>
-    public ExplorerUndo? LastChange { get; private set; }
+    /// <summary>The change 復原 (Ctrl+Z) turns back next (null: none). VW0a (W6 A): from the program's one list of
+    /// <see cref="ExplorerHistory.Steps"/> changes, shared by every window.</summary>
+    public ExplorerUndo? LastChange => Changes.History.Last;
+
+    /// <summary>Another window (or the 專案畫布) changed the list: the menus follow. Maybe off the UI thread.</summary>
+    private void OnHistoryChanged()
+    {
+        if (_disposed) return;
+        if (Dispatcher.UIThread.CheckAccess()) Notify();
+        else Dispatcher.UIThread.Post(() => { if (!_disposed) Notify(); });
+    }
 
     public bool CanUndo => LastChange is not null;
 
@@ -42,15 +52,16 @@ public sealed partial class ExplorerViewModel
 
     private async Task Remember(string kind, IEnumerable<(string? From, string Made)> done)
     {
-        NextChange = null;          // S6.83g: a new change: what was undone is not done again
+        var history = Changes.History;
+        history.ClearAgain();          // S6.83g: a new change: what was undone is not done again
         var list = done.ToList();
         if (kind is "delete" or "forever" or "moved_other")
         {
-            if (list.Count > 0) LastChange = new ExplorerUndo(kind, []);
+            if (list.Count > 0) history.Add(new ExplorerUndo(kind, []));
             return;
         }
         var items = await Task.Run(() => list.Select(d => Look(d.From, d.Made)).OfType<ExplorerUndoItem>().ToList());
-        if (items.Count > 0) LastChange = new ExplorerUndo(kind, items);
+        if (items.Count > 0) history.Add(new ExplorerUndo(kind, items));
     }
 
     /// <summary>Whether the item is still as the change left it (another program may have changed it since).</summary>
@@ -58,16 +69,15 @@ public sealed partial class ExplorerViewModel
         && now.Folder == item.Folder && now.Length == item.Length && now.Files == item.Files && (item.Folder || now.WriteUtc == item.WriteUtc);
 
     /// <summary>復原 (F5 A): 改名 and 搬移 go back, what was made or copied goes to the 資源回收筒. Nothing that was changed
-    /// after it; what went to the 資源回收筒 comes back from there by hand; 永久刪除 cannot come back.</summary>
+    /// after it; what went to the 資源回收筒 comes back from there by hand; 永久刪除 cannot come back. VW0a (W6 A): again and
+    /// again, newest first, up to <see cref="ExplorerHistory.Steps"/> changes.</summary>
     public async Task Undo()
     {
-        if (LastChange is not { } u)
+        if (Changes.History.TakeLast() is not { } u)
         {
             Say(T("explorer.undo.nothing"), error: true);
             return;
         }
-        LastChange = null;
-        NextChange = null;
         switch (u.Kind)
         {
             case "delete":
@@ -82,31 +92,30 @@ public sealed partial class ExplorerViewModel
         }
         var back = await Reverse(u, "explorer.done.undone");
         // S6.83g (G4 A): what was undone can be done again; what went to the 資源回收筒 comes back from there by hand
-        NextChange = u.Kind is "copy" or "new" ? new ExplorerUndo("recycled", []) : back;
+        if ((u.Kind is "copy" or "new" ? new ExplorerUndo("recycled", []) : back) is { } again) Changes.History.AddAgain(again);
         Notify();
     }
 
-    /// <summary>S6.83g (G4 A): the change 取消復原 (Ctrl+Y) does again (null: none). Only the last 復原.</summary>
-    public ExplorerUndo? NextChange { get; private set; }
+    /// <summary>S6.83g (G4 A): the change 取消復原 (Ctrl+Y) does again next (null: none). VW0a: every 復原 since the last new change.</summary>
+    public ExplorerUndo? NextChange => Changes.History.Next;
 
     public bool CanRedo => NextChange is not null;
 
     /// <summary>取消復原 (Ctrl+Y, G4 A): 改名 and 搬移 that 復原 turned back are done again, as 復原 does: not what was changed since.</summary>
     public async Task Redo()
     {
-        if (NextChange is not { } n)
+        if (Changes.History.TakeNext() is not { } n)
         {
             Say(T("explorer.redo.nothing"), error: true);
             return;
         }
-        NextChange = null;
         if (n.Kind == "recycled")
         {
             Say(T("explorer.redo.recycled"), error: true);
             Notify();
             return;
         }
-        LastChange = await Reverse(n, "explorer.done.redone");
+        if (await Reverse(n, "explorer.done.redone") is { } back) Changes.History.AddBack(back);
         Notify();
     }
 
@@ -117,6 +126,7 @@ public sealed partial class ExplorerViewModel
         var again = new List<ExplorerUndoItem>();
         var (results, changed) = await Change(ops =>
         {
+            ops.Restoring = true;          // VW0a (W8 A): the project's record says restore
             var done = new List<ExplorerOpResult>();
             int skipped = 0;
             foreach (var item in u.Items)

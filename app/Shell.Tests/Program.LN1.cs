@@ -27,7 +27,8 @@ internal static partial class Program
         vm.Prefs.Animations = ShellSettings.AnimationsOff;
         vm.Navigate("notes");
         var notes = vm.Notes!;
-        Pump(() => !notes.IsLoading && notes.Entries.Count == expect, 60);
+        try { Pump(() => !notes.IsLoading && notes.Entries.Count == expect, 60); }
+        catch (TimeoutException) { throw new TimeoutException($"notes did not load {expect}: loading {notes.IsLoading}, entries " + string.Join(", ", notes.Entries.Select(e => e.Path))); }
         var main = view.CurrentPage as MainView ?? view.CurrentPage!.GetVisualDescendants().OfType<MainView>().First();
         return new(window, view, main, notes, root);
     }
@@ -110,7 +111,11 @@ internal static partial class Program
             True(d.MdProperties.SequenceEqual(["aliases：別名", "status：草稿"]), "properties: " + string.Join(" / ", d.MdProperties));
             Eq("標籤：#標籤", d.MdTagsText, "tags");
             True(d.Backlinks.Select(b => b.Title).SequenceEqual(["連到"]), "a .tnote links by the alias");
-            Pump(() => w.Main.GetVisualDescendants().OfType<FlowTextView>().Any(v => v.Name == "MdBodyView" && v.IsEffectivelyVisible), 5);
+            // LN2 (user OK 2026-12-28): the text is laid out by the reading view instead of LN1's plain text box
+            Pump(() => w.Main.GetVisualDescendants().OfType<MdReadingView>().Any(v => v.Name == "MdReadingView" && v.IsEffectivelyVisible && v.Builds > 0), 5);
+            var reading = w.Main.GetVisualDescendants().OfType<MdReadingView>().First(v => v.Name == "MdReadingView");
+            string shown = reading.ShownText();
+            True(shown.Contains("主題", StringComparison.Ordinal) && shown.Contains("正文第一段", StringComparison.Ordinal), "the reading view shows the heading and text: " + shown);
             var find = w.Main.GetVisualDescendants().OfType<Button>().First(b => b.Name == "FindMentionsButton");
             True(find.IsEffectivelyVisible, "找未連結提及 is there");
             find.Command!.Execute(find.CommandParameter);
