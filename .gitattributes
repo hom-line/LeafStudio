@@ -3,6 +3,8 @@
 # BAT / CMD are kept byte for byte (CRLF, checked by tests/test_bat_crlf_v0100.py).
 *.py  text eol=lf
 *.md  text eol=lf
+notes/Notes.Core/Vendor/TestNotes/*.cs text eol=lf
+notes/Notes.Core.Tests/Reference/*.cs text eol=lf
 *.bat -text
 *.cmd -text
 *.pdf binary
